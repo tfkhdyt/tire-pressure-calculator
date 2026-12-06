@@ -1,0 +1,53 @@
+# Bicycle Tire Pressure Calculator
+
+This context estimates cold pressure for the front and rear wheels of a bicycle. It uses the load, wheels, tires, tube system, surface, and the rider's priority.
+
+## Language
+
+**Bicycle type**:
+The frame and handlebar shape of the bicycle. It sets how the load splits between the front and rear wheels.
+_Avoid_: Bike posture, riding style
+
+**Wheel size**:
+The bead seat diameter of a wheel, given in millimetres.
+_Avoid_: Wheel diameter, rim size
+
+**Tire width**:
+The nominal width of a tire, given in millimetres.
+_Avoid_: Tire size, tyre width
+
+**Tube system**:
+The inner tube or tubeless setup inside a tire. It includes the type of rim the tire sits on.
+_Avoid_: Tube type, tire setup
+
+**Surface**:
+The road or trail condition the bicycle runs on.
+_Avoid_: Road condition, terrain
+
+**Priority**:
+The rider's main goal for the pressure, such as comfort, efficiency, or protection.
+_Avoid_: Preference, riding goal
+
+**Wheel load**:
+The share of the total weight carried by one wheel.
+_Avoid_: Weight split, axle load
+
+**Effective tire width**:
+The tire width used in the estimate after the rim width is taken into account. It is estimated from the **Tire width** when the rider leaves the rim width blank.
+_Avoid_: Mounted width, measured tire width
+
+**Recommended pressure**:
+The target cold pressure for one wheel. It is the main result of the calculator.
+_Avoid_: Target pressure, recommended tire pressure, result
+
+**Range**:
+The band of pressure around the **Recommended pressure** that the estimate allows for one wheel.
+_Avoid_: Tolerance, suggested band
+
+**Minimum safe pressure**:
+The lowest pressure the estimate allows for one wheel. The **Recommended pressure** never falls below it.
+_Avoid_: Hard limit, floor, lower bound
+
+**Maximum safe pressure**:
+The highest pressure the estimate allows for one wheel. A hookless rim sets this cap at 72.5 psi.
+_Avoid_: Hard limit, ceiling, upper bound
