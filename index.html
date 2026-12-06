@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Calculate cold front and rear bicycle tire pressure from your weight, wheels, tires, and road surface.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='26' fill='none' stroke='%231f6f4a' stroke-width='8'/><circle cx='32' cy='32' r='6' fill='%231f6f4a'/></svg>">
+  <title>Bicycle Tire Pressure Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f4;
+      --surface: #ffffff;
+      --surface-alt: #eef2ee;
+      --border: #d5ddd6;
+      --text: #1b241d;
+      --muted: #526055;
+      --accent: #1f6f4a;
+      --accent-dark: #155135;
+      --accent-soft: #e3f1ea;
+      --warn-bg: #fff7e6;
+      --warn-border: #e5b85c;
+      --warn-text: #6e4b08;
+      --danger-bg: #fdecec;
+      --danger-border: #df8282;
+      --danger-text: #7b1f1f;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px 32px;
+    }
+
+    header {
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      min-height: 44px;
+      width: 100%;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      order: -1;
+      font-size: 1rem;
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .inputs-panel,
+    .results-panel {
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--surface-alt);
+      padding-bottom: 8px;
+    }
+
+    .group-heading {
+      grid-column: 1 / -1;
+      margin: 8px 0 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .label-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tip-wrap {
+      display: contents;
+    }
+
+    .tip-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tip-btn::before {
+      content: "?";
+      position: absolute;
+      inset: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .tip-btn:hover::before,
+    .tip-btn:focus-visible::before,
+    .tip-wrap.open .tip-btn::before {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .tip-btn:focus-visible {
+      outline: none;
+    }
+
+    .tip-btn:focus-visible::before {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tip-bubble {
+      display: none;
+      position: static;
+      flex: 1 1 100%;
+      width: 100%;
+      max-width: none;
+      margin-top: 2px;
+      background: #1b241d;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.4;
+      padding: 8px 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    @media (hover: hover) {
+      .tip-wrap:hover .tip-bubble,
+      .tip-btn:hover ~ .tip-bubble {
+        display: block;
+      }
+    }
+
+    .tip-wrap:focus-within .tip-bubble,
+    .tip-wrap.open .tip-bubble {
+      display: block;
+    }
+
+    .req {
+      color: #b42318;
+      margin-left: 3px;
+    }
+
+    .hint {
+      font-size: 1rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 4px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .field-error {
+      font-size: 1rem;
+      color: var(--danger-text);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      max-width: 100%;
+      min-height: 44px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    input.invalid {
+      border-color: var(--danger-border);
+      background: #fffafa;
+    }
+
+    .pressure-boxes {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pressure-box {
+      background: var(--accent-soft);
+      border: 1px solid #b6d9c7;
+      border-radius: var(--radius);
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .pressure-label {
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-dark);
+    }
+
+    .pressure-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin: 4px 0 0;
+    }
+
+    .pressure-alt {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .pressure-range {
+      font-size: 1rem;
+      color: var(--text);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .pressure-floor {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 1rem;
+    }
+
+    .meta-item strong {
+      display: block;
+      color: var(--text);
+    }
+
+    .meta-item span {
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .notice {
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 1rem;
+      border: 1px solid transparent;
+      overflow-wrap: anywhere;
+    }
+
+    .notice.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .notice.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .notice.info {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .notice h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+
+    .notice p {
+      margin: 0;
+    }
+
+    .notice p + p,
+    .notice p + ul {
+      margin-top: 6px;
+    }
+
+    .notice ul,
+    .notice ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .notice li + li {
+      margin-top: 4px;
+    }
+
+    @media (min-width: 341px) {
+      .pressure-boxes {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 421px) {
+      .meta-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (min-width: 561px) {
+      .container {
+        padding: 20px 16px 48px;
+      }
+
+      header {
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+      }
+
+      .card {
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pressure-boxes {
+        gap: 12px;
+      }
+
+      .pressure-box {
+        padding: 14px;
+      }
+
+      .pressure-value {
+        font-size: 2rem;
+      }
+
+      .toolbar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .status-msg {
+        order: 0;
+      }
+
+      .btn {
+        width: auto;
+        text-align: left;
+      }
+    }
+
+    @media (min-width: 881px) {
+      .layout {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 20px;
+      }
+
+      .results-panel {
+        position: sticky;
+        top: 16px;
+      }
+
+      .group-heading {
+        display: none;
+      }
+
+      .subtitle {
+        font-size: 0.96rem;
+      }
+
+      .btn {
+        min-height: 40px;
+        font-size: 0.88rem;
+      }
+
+      .status-msg {
+        font-size: 0.84rem;
+      }
+
+      label {
+        font-size: 0.85rem;
+      }
+
+      .tip-wrap {
+        display: inline-flex;
+      }
+
+      .tip-btn {
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        font-size: 0.78rem;
+      }
+
+      .tip-btn::before {
+        display: none;
+      }
+
+      .tip-bubble {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 6px);
+        width: min(270px, 100%);
+        margin-top: 0;
+        font-size: 0.8rem;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        z-index: 20;
+      }
+
+      .hint {
+        font-size: 0.78rem;
+      }
+
+      .check-row {
+        font-size: 0.85rem;
+        min-height: 28px;
+      }
+
+      .field-error {
+        font-size: 0.78rem;
+      }
+
+      input[type="number"],
+      select {
+        min-height: 42px;
+      }
+
+      .pressure-label {
+        font-size: 0.82rem;
+      }
+
+      .pressure-alt {
+        font-size: 0.8rem;
+      }
+
+      .pressure-range {
+        font-size: 0.84rem;
+      }
+
+      .pressure-floor {
+        font-size: 0.78rem;
+      }
+
+      .meta-grid {
+        font-size: 0.83rem;
+      }
+
+      .notice {
+        font-size: 0.86rem;
+      }
+
+      .notice h3 {
+        font-size: 0.9rem;
+      }
+    }
+
+    @media (min-width: 881px) and (pointer: coarse) {
+      .tip-btn {
+        width: 24px;
+        height: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Bicycle Tire Pressure Calculator</h1>
+      <p class="subtitle">Fill in the required fields (*) to calculate cold front and rear tire pressure.</p>
+    </header>
+
+    <div class="layout">
+      <form id="calc-form" class="inputs-panel" autocomplete="off" novalidate>
+        <section class="card">
+          <h2>Bicycle and Road Setup</h2>
+          <div class="grid-2">
+            <h3 class="group-heading">Load and bike</h3>
+            <div class="field">
+              <div class="label-row">
+                <label for="totalWeight">Total weight (kg)<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Total weight" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Higher total weight raises both front and rear pressure to support the load without bottoming out.</span>
+                </span>
+              </div>
+              <input type="number" id="totalWeight" inputmode="decimal" min="35" max="160" step="0.5" placeholder="35 to 160">
+              <span class="hint">Body + bicycle + water + bags (1 kg = 2.2 lbs)</span>
+              <span class="field-error" id="err-totalWeight"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="bikeType">Bicycle type and posture<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Bicycle type and posture" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Changes the front and rear weight split. Upright and folding bicycles put more weight on the rear wheel.</span>
+                </span>
+              </div>
+              <select id="bikeType">
+                <option value="" selected>Select...</option>
+                <option value="gravel">Gravel or endurance road (drop bar)</option>
+                <option value="road_aero">Race or aero road (drop bar)</option>
+                <option value="hybrid">Upright flat-bar (hybrid, city, or MTB)</option>
+                <option value="folding">Folding bicycle</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="wheelSize">Wheel diameter<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Wheel diameter" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Smaller wheels have a shorter contact patch, so they need slightly higher pressure than larger wheels.</span>
+                </span>
+              </div>
+              <select id="wheelSize">
+                <option value="" selected>Select...</option>
+                <option value="622">700c / 29 in (622 mm)</option>
+                <option value="584">650b / 27.5 in (584 mm)</option>
+                <option value="559">26 in (559 mm)</option>
+                <option value="507">24 in (507 mm)</option>
+                <option value="406">20 in (406 mm)</option>
+                <option value="349">16 in (349 mm)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="rimInternalWidth">Rim internal width (mm)</label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Rim internal width" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Wider rims increase mounted tire width and air volume, which lowers target pressure. Blank estimates from tire width.</span>
+                </span>
+              </div>
+              <input type="number" id="rimInternalWidth" inputmode="decimal" min="13" max="35" step="0.5" placeholder="13 to 35">
+              <span class="hint">Optional: leave blank to estimate from tire width</span>
+              <span class="field-error" id="err-rimInternalWidth"></span>
+            </div>
+
+            <h3 class="group-heading">Tires</h3>
+            <div class="field">
+              <div class="label-row">
+                <label for="tireWidthFront" id="frontWidthLabel">Tire width (mm)<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Tire width" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Wider tires hold more air volume and lower target pressure strongly. Narrower tires need higher pressure.</span>
+                </span>
+              </div>
+              <input type="number" id="tireWidthFront" inputmode="numeric" min="23" max="65" step="1" placeholder="23 to 65">
+              <span class="hint">1 inch = 25.4 mm</span>
+              <label class="check-row" for="sameTireWidth">
+                <input type="checkbox" id="sameTireWidth" checked>
+                Same width front and rear
+              </label>
+              <span class="field-error" id="err-tireWidthFront"></span>
+            </div>
+
+            <div class="field" id="rearWidthField" hidden>
+              <div class="label-row">
+                <label for="tireWidthRear">Rear tire width (mm)<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Rear tire width" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Wider rear tires hold more air volume and lower rear pressure strongly. Narrower tires need higher pressure.</span>
+                </span>
+              </div>
+              <input type="number" id="tireWidthRear" inputmode="numeric" min="23" max="65" step="1" placeholder="23 to 65">
+              <span class="field-error" id="err-tireWidthRear"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="tubeType">Tube or tubeless system<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Tube or tubeless system" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Tubeless lowers pressure and removes tube pinch-flat risk. Gravel TPU lowers pressure slightly. Hookless rims cap at 72.5 psi.</span>
+                </span>
+              </div>
+              <select id="tubeType">
+                <option value="" selected>Select...</option>
+                <option value="butyl">Standard butyl inner tube</option>
+                <option value="tpu_gravel">Gravel TPU tube (32 mm to 47 mm)</option>
+                <option value="tpu_light">Ultra-light thin TPU tube (35 g or less)</option>
+                <option value="tubeless_hooked">Tubeless (hooked rim)</option>
+                <option value="tubeless_hookless">Tubeless (hookless rim)</option>
+              </select>
+            </div>
+
+            <h3 class="group-heading">Road and priority</h3>
+            <div class="field">
+              <div class="label-row">
+                <label for="surface">Road surface<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Road surface" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Rough gravel lowers pressure for grip. Smooth asphalt and deep sharp holes raise pressure for speed or pinch protection.</span>
+                </span>
+              </div>
+              <select id="surface">
+                <option value="" selected>Select...</option>
+                <option value="smooth_asphalt">Smooth asphalt</option>
+                <option value="cracked_asphalt">Asphalt with cracks and small holes</option>
+                <option value="deep_holes">Broken asphalt with deep sharp holes</option>
+                <option value="rough_gravel">Rough gravel or dirt road</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="priority">Main priority<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Main priority" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Comfort lowers pressure to absorb bumps. Efficiency and protection raise pressure to reduce tire flex and rim hits.</span>
+                </span>
+              </div>
+              <select id="priority">
+                <option value="" selected>Select...</option>
+                <option value="comfort">Maximum comfort on rough roads</option>
+                <option value="balanced">Balanced comfort, protection, and speed</option>
+                <option value="efficiency">Maximum speed or efficiency</option>
+                <option value="protection">Maximum rim and puncture protection</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="unit">Display unit<span class="req">*</span></label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Help for Display unit" aria-expanded="false">?</button>
+                  <span class="tip-bubble" role="tooltip">Changes the displayed unit (psi, bar, or kPa) without changing the calculated pressure.</span>
+                </span>
+              </div>
+              <select id="unit">
+                <option value="" selected>Select...</option>
+                <option value="psi">psi</option>
+                <option value="bar">bar</option>
+                <option value="kpa">kPa</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <aside class="results-panel" aria-live="polite">
+        <section class="card">
+          <h2>Recommended Tire Pressure</h2>
+          <div class="pressure-boxes">
+            <div class="pressure-box">
+              <div class="pressure-label">Front Tire</div>
+              <div class="pressure-value" id="frontTarget">--</div>
+              <div class="pressure-alt" id="frontAlt"></div>
+              <div class="pressure-range" id="frontRange">Range: --</div>
+              <div class="pressure-floor" id="frontFloor">Hard limit: --</div>
+            </div>
+            <div class="pressure-box">
+              <div class="pressure-label">Rear Tire</div>
+              <div class="pressure-value" id="rearTarget">--</div>
+              <div class="pressure-alt" id="rearAlt"></div>
+              <div class="pressure-range" id="rearRange">Range: --</div>
+              <div class="pressure-floor" id="rearFloor">Hard limit: --</div>
+            </div>
+          </div>
+
+          <div class="meta-grid" id="metaGrid"></div>
+          <div class="toolbar">
+            <button type="button" class="btn" id="copyResultBtn" disabled>Copy Result</button>
+            <button type="button" class="btn" id="copyLinkBtn" disabled>Copy Share Link</button>
+            <button type="button" class="btn" id="resetBtn">Clear All</button>
+            <span class="status-msg" id="toolbarStatus" role="status"></span>
+          </div>
+          <div id="alertsArea"></div>
+
+          <div class="notice info">
+            <h3>Signs to Adjust by 2 psi</h3>
+            <ul>
+              <li><strong>Add 2 psi</strong> if you feel a rim hit, corner squirm, or get a pinch flat.</li>
+              <li><strong>Lower 2 psi</strong> (above hard limit) if the handlebars buzz or the tires bounce on cracks.</li>
+            </ul>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const BIKE_FRONT_SPLIT = {
+        gravel: 0.44,
+        road_aero: 0.47,
+        hybrid: 0.38,
+        folding: 0.36
+      };
+
+      const PRIORITY_FACTOR = {
+        comfort: 1.00,
+        balanced: 1.07,
+        efficiency: 1.14,
+        protection: 1.18
+      };
+
+      const SURFACE_FACTOR = {
+        cracked_asphalt: 1.00,
+        smooth_asphalt: 1.06,
+        deep_holes: 1.08,
+        rough_gravel: 0.94
+      };
+
+      const TUBE_FACTOR = {
+        butyl: 1.00,
+        tpu_gravel: 0.97,
+        tpu_light: 1.00,
+        tubeless_hooked: 0.91,
+        tubeless_hookless: 0.91
+      };
+
+      const REQUIRED_FIELDS = [
+        { key: "totalWeight", label: "Total weight (kg)" },
+        { key: "bikeType", label: "Bicycle type and posture" },
+        { key: "wheelSize", label: "Wheel diameter" },
+        { key: "tubeType", label: "Tube or tubeless system" },
+        { key: "tireWidthFront", label: "Front tire width (mm)" },
+        { key: "tireWidthRear", label: "Rear tire width (mm)" },
+        { key: "surface", label: "Road surface" },
+        { key: "priority", label: "Main priority" },
+        { key: "unit", label: "Display unit" }
+      ];
+
+      const NUMBER_RULES = {
+        totalWeight: { min: 35, max: 160, label: "Total weight" },
+        tireWidthFront: { min: 23, max: 65, label: "Front tire width" },
+        tireWidthRear: { min: 23, max: 65, label: "Rear tire width" },
+        rimInternalWidth: { min: 13, max: 35, label: "Rim internal width" }
+      };
+
+      const ALL_KEYS = [
+        "totalWeight", "bikeType", "wheelSize", "rimInternalWidth",
+        "tireWidthFront", "tireWidthRear", "tubeType", "surface", "priority", "unit"
+      ];
+
+      const form = document.getElementById("calc-form");
+      const resetButton = document.getElementById("resetBtn");
+      const copyResultButton = document.getElementById("copyResultBtn");
+      const copyLinkButton = document.getElementById("copyLinkBtn");
+      const sameTireWidth = document.getElementById("sameTireWidth");
+      const rearWidthField = document.getElementById("rearWidthField");
+      const frontWidthLabel = document.getElementById("frontWidthLabel");
+      const toolbarStatus = document.getElementById("toolbarStatus");
+
+      let lastResultText = "";
+
+      function syncTireWidthUi() {
+        const same = sameTireWidth.checked;
+        rearWidthField.hidden = same;
+        frontWidthLabel.innerHTML = (same ? "Tire width (mm)" : "Front tire width (mm)") + '<span class="req">*</span>';
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function validateNumberField(key) {
+        const input = form[key];
+        const errEl = document.getElementById("err-" + key);
+        const rule = NUMBER_RULES[key];
+        const raw = input.value.trim();
+
+        if (raw === "") {
+          input.classList.remove("invalid");
+          if (errEl) errEl.textContent = "";
+          return { value: null, error: null };
+        }
+
+        const parsed = parseFloat(raw);
+        if (!Number.isFinite(parsed) || parsed < rule.min || parsed > rule.max) {
+          const msg = rule.label + " must be between " + rule.min + " and " + rule.max + ".";
+          input.classList.add("invalid");
+          if (errEl) errEl.textContent = msg;
+          return { value: null, error: msg };
+        }
+
+        input.classList.remove("invalid");
+        if (errEl) errEl.textContent = "";
+        return { value: parsed, error: null };
+      }
+
+      function readInputs() {
+        const errors = [];
+        const numbers = {};
+        const sameWidth = sameTireWidth.checked;
+
+        Object.keys(NUMBER_RULES).forEach(function (key) {
+          if (key === "tireWidthRear" && sameWidth) {
+            form.tireWidthRear.classList.remove("invalid");
+            const errEl = document.getElementById("err-tireWidthRear");
+            if (errEl) errEl.textContent = "";
+            return;
+          }
+          const res = validateNumberField(key);
+          numbers[key] = res.value;
+          if (res.error) errors.push(res.error);
+        });
+
+        const wheelRaw = form.wheelSize.value;
+        const rearWidth = sameWidth ? numbers.tireWidthFront : numbers.tireWidthRear;
+
+        return {
+          sameTireWidth: sameWidth,
+          totalWeight: numbers.totalWeight,
+          bikeType: form.bikeType.value,
+          wheelSize: wheelRaw === "" ? null : parseFloat(wheelRaw),
+          tubeType: form.tubeType.value,
+          tireWidthFront: numbers.tireWidthFront,
+          tireWidthRear: rearWidth,
+          surface: form.surface.value,
+          priority: form.priority.value,
+          unit: form.unit.value,
+          rimInternalWidth: numbers.rimInternalWidth,
+          errors: errors
+        };
+      }
+
+      function getMissingRequired(p) {
+        return REQUIRED_FIELDS.filter(function (item) {
+          if (p.sameTireWidth && item.key === "tireWidthRear") return false;
+          return p[item.key] === null || p[item.key] === "";
+        }).map(function (item) {
+          if (p.sameTireWidth && item.key === "tireWidthFront") {
+            return "Tire width (mm)";
+          }
+          return item.label;
+        });
+      }
+
+      function formatPressure(psi, unit) {
+        if (unit === "bar") {
+          return (psi * 0.0689476).toFixed(2) + " bar";
+        }
+        if (unit === "kpa") {
+          return Math.round(psi * 6.89476) + " kPa";
+        }
+        return Math.round(psi) + " psi";
+      }
+
+      function formatSecondaryPressure(psi, unit) {
+        if (unit === "psi") {
+          return (psi * 0.0689476).toFixed(2) + " bar";
+        }
+        return Math.round(psi) + " psi";
+      }
+
+      function formatRange(lowPsi, highPsi, unit) {
+        if (unit === "bar") {
+          return (lowPsi * 0.0689476).toFixed(2) + " to " + (highPsi * 0.0689476).toFixed(2) + " bar";
+        }
+        if (unit === "kpa") {
+          return Math.round(lowPsi * 6.89476) + " to " + Math.round(highPsi * 6.89476) + " kPa";
+        }
+        return Math.round(lowPsi) + " to " + Math.round(highPsi) + " psi";
+      }
+
+      function calculate(p) {
+        const staticFrontShare = BIKE_FRONT_SPLIT[p.bikeType];
+        const effFrontShare = 0.5 + 0.5 * (staticFrontShare - 0.5);
+        const effRearShare = 1 - effFrontShare;
+
+        const frontLoadEff = p.totalWeight * effFrontShare;
+        const rearLoadEff = p.totalWeight * effRearShare;
+
+        const rimEstimated = p.rimInternalWidth === null;
+        const rimFront = rimEstimated ? clamp(p.tireWidthFront * 0.55, 15, 32) : p.rimInternalWidth;
+        const rimRear = rimEstimated ? clamp(p.tireWidthRear * 0.55, 15, 32) : p.rimInternalWidth;
+
+        const effWidthFront = p.tireWidthFront + 0.4 * (rimFront - 0.5 * p.tireWidthFront);
+        const effWidthRear = p.tireWidthRear + 0.4 * (rimRear - 0.5 * p.tireWidthRear);
+
+        // Reference calibration point: 65 kg gravel, 40 mm on 22 mm rim, 700c -> 30.0 psi front / 33.02 psi rear
+        const refLoadFront = 65 * 0.47;
+        const refWidth = 40.8;
+        const refDiameter = 622;
+
+        const baseFront = 30.0
+          * Math.pow(frontLoadEff / refLoadFront, 0.80)
+          * Math.pow(refWidth / effWidthFront, 1.58)
+          * Math.pow(refDiameter / p.wheelSize, 0.22);
+
+        const baseRear = 30.0
+          * Math.pow(rearLoadEff / refLoadFront, 0.80)
+          * Math.pow(refWidth / effWidthRear, 1.58)
+          * Math.pow(refDiameter / p.wheelSize, 0.22);
+
+        const sharedFactor =
+          PRIORITY_FACTOR[p.priority] *
+          SURFACE_FACTOR[p.surface];
+
+        const preTubeFront = baseFront * sharedFactor;
+        const preTubeRear = baseRear * sharedFactor;
+
+        const tubeMult = TUBE_FACTOR[p.tubeType];
+
+        let targetFront = preTubeFront * tubeMult;
+        let targetRear = preTubeRear * tubeMult;
+
+        const isTubeless = p.tubeType === "tubeless_hooked" || p.tubeType === "tubeless_hookless";
+        const floorFactor = isTubeless ? 0.84 : 0.935;
+        const floorFront = Math.round(preTubeFront * floorFactor);
+        const floorRear = Math.round(preTubeRear * floorFactor);
+
+        targetFront = Math.max(floorFront, Math.round(targetFront));
+        targetRear = Math.max(floorRear, Math.round(targetRear));
+
+        let rangeFrontLow = Math.max(floorFront, targetFront - 1);
+        let rangeFrontHigh = targetFront + 1;
+        let rangeRearLow = Math.max(floorRear, targetRear - 1);
+        let rangeRearHigh = targetRear + 1;
+
+        if (p.tubeType === "tpu_gravel") {
+          rangeFrontLow = targetFront;
+          rangeFrontHigh = targetFront + 1;
+          rangeRearLow = targetRear;
+          rangeRearHigh = targetRear + 1;
+        }
+
+        const hooklessCap = p.tubeType === "tubeless_hookless" ? 72.5 : Infinity;
+        let hooklessCapped = false;
+        if (targetFront > hooklessCap) {
+          targetFront = Math.floor(hooklessCap);
+          rangeFrontLow = targetFront - 1;
+          rangeFrontHigh = targetFront;
+          hooklessCapped = true;
+        }
+        if (targetRear > hooklessCap) {
+          targetRear = Math.floor(hooklessCap);
+          rangeRearLow = targetRear - 1;
+          rangeRearHigh = targetRear;
+          hooklessCapped = true;
+        }
+
+        return {
+          targetFront,
+          targetRear,
+          rangeFrontLow,
+          rangeFrontHigh,
+          rangeRearLow,
+          rangeRearHigh,
+          floorFront,
+          floorRear,
+          effWidthFront: effWidthFront.toFixed(1),
+          effWidthRear: effWidthRear.toFixed(1),
+          rimEstimated,
+          staticFrontLoad: (p.totalWeight * staticFrontShare).toFixed(1),
+          staticRearLoad: (p.totalWeight * (1 - staticFrontShare)).toFixed(1),
+          hooklessCapped
+        };
+      }
+
+      function render() {
+        const p = readInputs();
+        const missing = getMissingRequired(p);
+
+        if (missing.length > 0 || p.errors.length > 0) {
+          document.getElementById("frontTarget").textContent = "--";
+          document.getElementById("rearTarget").textContent = "--";
+          document.getElementById("frontAlt").textContent = "";
+          document.getElementById("rearAlt").textContent = "";
+          document.getElementById("frontRange").textContent = "Range: --";
+          document.getElementById("rearRange").textContent = "Range: --";
+          document.getElementById("frontFloor").textContent = "Hard limit: --";
+          document.getElementById("rearFloor").textContent = "Hard limit: --";
+          document.getElementById("metaGrid").innerHTML =
+            '<div class="meta-item"><strong>Static wheel load</strong><span>Front -- kg / Rear -- kg</span></div>' +
+            '<div class="meta-item"><strong>Measured tire width</strong><span>Front -- mm / Rear -- mm</span></div>';
+
+          const notices = [];
+          if (p.errors.length > 0) {
+            notices.push(
+              '<div class="notice danger"><h3>Fix Invalid Values</h3><ul><li>' +
+              p.errors.join("</li><li>") +
+              "</li></ul></div>"
+            );
+          }
+          if (missing.length > 0) {
+            notices.push(
+              '<div class="notice info"><h3>Required Fields Needed</h3><p>' +
+              missing.join(", ") +
+              ".</p></div>"
+            );
+          }
+          document.getElementById("alertsArea").innerHTML = notices.join("");
+          copyResultButton.disabled = true;
+          copyLinkButton.disabled = true;
+          lastResultText = "";
+          return;
+        }
+
+        const r = calculate(p);
+
+        const frontText = formatPressure(r.targetFront, p.unit);
+        const rearText = formatPressure(r.targetRear, p.unit);
+        const frontRangeText = formatRange(r.rangeFrontLow, r.rangeFrontHigh, p.unit);
+        const rearRangeText = formatRange(r.rangeRearLow, r.rangeRearHigh, p.unit);
+        const frontFloorText = formatPressure(r.floorFront, p.unit);
+        const rearFloorText = formatPressure(r.floorRear, p.unit);
+
+        document.getElementById("frontTarget").textContent = frontText;
+        document.getElementById("rearTarget").textContent = rearText;
+        document.getElementById("frontAlt").textContent = "(" + formatSecondaryPressure(r.targetFront, p.unit) + ")";
+        document.getElementById("rearAlt").textContent = "(" + formatSecondaryPressure(r.targetRear, p.unit) + ")";
+        document.getElementById("frontRange").textContent = "Range: " + frontRangeText;
+        document.getElementById("rearRange").textContent = "Range: " + rearRangeText;
+        document.getElementById("frontFloor").textContent = "Hard limit: " + frontFloorText;
+        document.getElementById("rearFloor").textContent = "Hard limit: " + rearFloorText;
+
+        const widthLabel = r.rimEstimated ? "Estimated tire width" : "Measured tire width";
+        document.getElementById("metaGrid").innerHTML =
+          '<div class="meta-item"><strong>Static wheel load</strong><span>Front ' + r.staticFrontLoad + ' kg / Rear ' + r.staticRearLoad + ' kg</span></div>' +
+          '<div class="meta-item"><strong>' + widthLabel + '</strong><span>Front ' + r.effWidthFront + ' mm / Rear ' + r.effWidthRear + ' mm</span></div>';
+
+        const alerts = [];
+
+        if (r.hooklessCapped) {
+          alerts.push(
+            '<div class="notice danger"><h3>Hookless Rim Limit</h3><p>Hookless rims have a hard limit of 72.5 psi (5.0 bar). Pressure is capped for safety.</p></div>'
+          );
+        }
+
+        if (p.tubeType === "tpu_gravel" || p.tubeType === "tpu_light") {
+          const widthDesc = p.tireWidthFront === p.tireWidthRear
+            ? p.tireWidthFront + " mm"
+            : p.tireWidthFront + " mm to " + p.tireWidthRear + " mm";
+          alerts.push(
+            '<div class="notice info"><h3>TPU Tube Rules</h3><ul>' +
+            '<li>Use a tube rated for your ' + widthDesc + ' tire width, not a narrow road TPU tube.</li>' +
+            '<li>Pump only 3 psi to 5 psi outside the tire during installation.</li>' +
+            '<li>Check cold pressure and valve core tightness before each ride.</li>' +
+            '</ul></div>'
+          );
+        }
+
+        document.getElementById("alertsArea").innerHTML = alerts.join("");
+
+        lastResultText =
+          "Front Tire: " + frontText + " (Range: " + frontRangeText + ", Hard limit: " + frontFloorText + ")\n" +
+          "Rear Tire: " + rearText + " (Range: " + rearRangeText + ", Hard limit: " + rearFloorText + ")";
+        copyResultButton.disabled = false;
+        copyLinkButton.disabled = false;
+      }
+
+      function showStatus(msg) {
+        toolbarStatus.textContent = msg;
+        window.setTimeout(function () {
+          if (toolbarStatus.textContent === msg) {
+            toolbarStatus.textContent = "";
+          }
+        }, 2500);
+      }
+
+      function buildShareUrl() {
+        const params = new URLSearchParams();
+        ALL_KEYS.forEach(function (key) {
+          if (key === "tireWidthRear" && sameTireWidth.checked) return;
+          const val = form[key] ? form[key].value.trim() : "";
+          if (val !== "") {
+            params.set(key, val);
+          }
+        });
+        if (!sameTireWidth.checked) {
+          params.set("sameTireWidth", "0");
+        }
+        const baseUrl = window.location.origin && window.location.origin !== "null"
+          ? window.location.origin + window.location.pathname
+          : window.location.href.split("?")[0];
+        return baseUrl + "?" + params.toString();
+      }
+
+      function loadFromQuery() {
+        if (!window.location || !window.location.search) return;
+        const params = new URLSearchParams(window.location.search);
+        ALL_KEYS.forEach(function (key) {
+          if (params.has(key) && form[key]) {
+            form[key].value = params.get(key);
+          }
+        });
+        if (params.get("sameTireWidth") === "0" || (params.has("tireWidthRear") && params.get("tireWidthRear") !== params.get("tireWidthFront"))) {
+          sameTireWidth.checked = false;
+        }
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showStatus(successMsg);
+          }, function () {
+            showStatus("Copy failed.");
+          });
+        } else {
+          showStatus("Clipboard is not available.");
+        }
+      }
+
+      function clearAll() {
+        form.reset();
+        sameTireWidth.checked = true;
+        if (window.history && window.history.replaceState && window.location.search) {
+          window.history.replaceState({}, "", window.location.pathname);
+        }
+        toolbarStatus.textContent = "";
+        syncTireWidthUi();
+        render();
+      }
+
+      form.addEventListener("input", function () {
+        syncTireWidthUi();
+        render();
+      });
+      sameTireWidth.addEventListener("change", function () {
+        syncTireWidthUi();
+        render();
+      });
+      resetButton.addEventListener("click", clearAll);
+
+      copyResultButton.addEventListener("click", function () {
+        if (lastResultText) {
+          copyText(lastResultText, "Result copied.");
+        }
+      });
+
+      copyLinkButton.addEventListener("click", function () {
+        copyText(buildShareUrl(), "Share link copied.");
+      });
+
+      function closeAllTooltips(exceptWrap) {
+        document.querySelectorAll(".tip-wrap.open").forEach(function (wrap) {
+          if (wrap !== exceptWrap) {
+            wrap.classList.remove("open");
+            const btn = wrap.querySelector(".tip-btn");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      document.querySelectorAll(".tip-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (event) {
+          event.stopPropagation();
+          const wrap = btn.closest(".tip-wrap");
+          const isOpen = wrap.classList.contains("open");
+          closeAllTooltips(wrap);
+          wrap.classList.toggle("open", !isOpen);
+          btn.setAttribute("aria-expanded", String(!isOpen));
+        });
+      });
+
+      document.addEventListener("click", function () {
+        closeAllTooltips(null);
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          closeAllTooltips(null);
+        }
+      });
+
+      loadFromQuery();
+      syncTireWidthUi();
+      render();
+    })();
+  </script>
+</body>
+</html>
