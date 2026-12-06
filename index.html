@@ -6,6 +6,22 @@
   <meta name="description" content="Calculate cold front and rear bicycle tire pressure from your weight, wheels, tires, and road surface.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='26' fill='none' stroke='%231f6f4a' stroke-width='8'/><circle cx='32' cy='32' r='6' fill='%231f6f4a'/></svg>">
   <title>Bicycle Tire Pressure Calculator</title>
+  <script>
+    (function () {
+      var preference = "system";
+      try {
+        var saved = window.localStorage.getItem("theme");
+        if (saved === "system" || saved === "light" || saved === "dark") {
+          preference = saved;
+        }
+      } catch (error) {
+        preference = "system";
+      }
+      var useDark = preference === "dark" ||
+        (preference === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", useDark ? "dark" : "light");
+    })();
+  </script>
   <style>
     :root {
       --bg: #f4f6f4;
@@ -23,7 +39,41 @@
       --danger-bg: #fdecec;
       --danger-border: #df8282;
       --danger-text: #7b1f1f;
+      --tip-bg: #1b241d;
+      --tip-text: #ffffff;
+      --req: #b42318;
+      --input-bg: #ffffff;
+      --input-invalid-bg: #fffafa;
+      --pressure-border: #b6d9c7;
+      --shadow: rgba(0, 0, 0, 0.16);
       --radius: 10px;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #101512;
+      --surface: #1a211c;
+      --surface-alt: #232c26;
+      --border: #829487;
+      --text: #eef3ef;
+      --muted: #b3c2b7;
+      --accent: #4fc08d;
+      --accent-dark: #7fd3a6;
+      --accent-soft: #203a2c;
+      --warn-bg: #3b2f12;
+      --warn-border: #c99a3a;
+      --warn-text: #f0d08a;
+      --danger-bg: #3d1f1f;
+      --danger-border: #d47878;
+      --danger-text: #f4b4b4;
+      --tip-bg: #2b352e;
+      --tip-text: #eef3ef;
+      --req: #ff9b8f;
+      --input-bg: #141a16;
+      --input-invalid-bg: #2a1a1a;
+      --pressure-border: #2f5a41;
+      --shadow: rgba(0, 0, 0, 0.5);
+      color-scheme: dark;
     }
 
     * {
@@ -45,7 +95,30 @@
     }
 
     header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px 14px;
       margin-bottom: 14px;
+    }
+
+    .header-text {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .theme-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 0 1 100%;
+    }
+
+    @media (min-width: 421px) {
+      .theme-control {
+        flex: 0 0 150px;
+      }
     }
 
     h1 {
@@ -226,8 +299,8 @@
       width: 100%;
       max-width: none;
       margin-top: 2px;
-      background: #1b241d;
-      color: #ffffff;
+      background: var(--tip-bg);
+      color: var(--tip-text);
       font-size: 1rem;
       font-weight: 400;
       line-height: 1.4;
@@ -249,7 +322,7 @@
     }
 
     .req {
-      color: #b42318;
+      color: var(--req);
       margin-left: 3px;
     }
 
@@ -327,7 +400,7 @@
       padding: 9px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: #ffffff;
+      background: var(--input-bg);
       color: var(--text);
       font-size: 1rem;
     }
@@ -340,7 +413,7 @@
 
     input.invalid {
       border-color: var(--danger-border);
-      background: #fffafa;
+      background: var(--input-invalid-bg);
     }
 
     .pressure-boxes {
@@ -352,7 +425,7 @@
 
     .pressure-box {
       background: var(--accent-soft);
-      border: 1px solid #b6d9c7;
+      border: 1px solid var(--pressure-border);
       border-radius: var(--radius);
       padding: 12px 8px;
       text-align: center;
@@ -563,7 +636,7 @@
         top: calc(100% + 6px);
         width: min(270px, 100%);
         margin-top: 0;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        box-shadow: 0 6px 18px var(--shadow);
         z-index: 20;
       }
     }
@@ -579,8 +652,18 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="container">
     <header>
-      <h1>Bicycle Tire Pressure Calculator</h1>
-      <p class="subtitle">Fill in the required fields to calculate cold front and rear tire pressure.</p>
+      <div class="header-text">
+        <h1>Bicycle Tire Pressure Calculator</h1>
+        <p class="subtitle">Fill in the required fields to calculate cold front and rear tire pressure.</p>
+      </div>
+      <div class="theme-control">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
     </header>
 
     <main id="main-content">
@@ -880,6 +963,62 @@
       ];
 
       let lastResultText = "";
+
+      const THEME_KEY = "theme";
+      const THEME_VALUES = ["system", "light", "dark"];
+      const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const themeSelect = document.getElementById("theme");
+
+      function readThemePreference() {
+        try {
+          const saved = window.localStorage.getItem(THEME_KEY);
+          return THEME_VALUES.indexOf(saved) !== -1 ? saved : "system";
+        } catch (error) {
+          return "system";
+        }
+      }
+
+      function resolveTheme(preference) {
+        if (preference === "system") {
+          return darkModeQuery.matches ? "dark" : "light";
+        }
+        return preference;
+      }
+
+      function applyTheme(preference) {
+        document.documentElement.setAttribute("data-theme", resolveTheme(preference));
+      }
+
+      function saveThemePreference(preference) {
+        try {
+          window.localStorage.setItem(THEME_KEY, preference);
+        } catch (error) {
+          // Storage can be blocked; the theme still works for this page.
+        }
+      }
+
+      function initTheme() {
+        themeSelect.value = readThemePreference();
+        applyTheme(themeSelect.value);
+
+        themeSelect.addEventListener("change", function () {
+          const preference = themeSelect.value;
+          applyTheme(preference);
+          saveThemePreference(preference);
+        });
+
+        function onSystemChange() {
+          if (themeSelect.value === "system") {
+            applyTheme("system");
+          }
+        }
+
+        if (typeof darkModeQuery.addEventListener === "function") {
+          darkModeQuery.addEventListener("change", onSystemChange);
+        } else if (typeof darkModeQuery.addListener === "function") {
+          darkModeQuery.addListener(onSystemChange);
+        }
+      }
 
       function updateCalculateState() {
         const incomplete = REQUIRED_FIELDS.some(function (item) {
@@ -1383,6 +1522,7 @@
         }
       });
 
+      initTheme();
       loadFromQuery();
       syncTireWidthUi();
     })();

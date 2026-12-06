@@ -51,3 +51,19 @@ _Avoid_: Hard limit, floor, lower bound
 **Maximum safe pressure**:
 The highest pressure the estimate allows for one wheel. A hookless rim sets this cap at 72.5 psi.
 _Avoid_: Hard limit, ceiling, upper bound
+
+**Theme**:
+The color scheme used by the calculator. It follows the device or is set to the **Light theme** or the **Dark theme**.
+_Avoid_: Appearance, color mode
+
+**System theme**:
+The color scheme reported by the device. When the device reports no scheme, the calculator uses the **Light theme**.
+_Avoid_: Automatic theme, device mode
+
+**Light theme**:
+The color scheme with light surfaces and dark text.
+_Avoid_: Day mode, light mode
+
+**Dark theme**:
+The color scheme with dark surfaces and light text.
+_Avoid_: Night mode, dark mode
