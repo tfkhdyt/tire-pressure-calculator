@@ -166,9 +166,9 @@ describe('calculator state', () => {
 		expect(url.searchParams.get('sameTireWidth')).toBe('0');
 	});
 
-	test('applies a preset and recalculates at once', () => {
+	test('applies a saved setup and recalculates at once', () => {
 		const calc = makeCalculator();
-		calc.applyPreset({
+		calc.applySetup({
 			name: 'Road',
 			values: { ...BASELINE, totalWeight: '85' },
 			sameTireWidth: true

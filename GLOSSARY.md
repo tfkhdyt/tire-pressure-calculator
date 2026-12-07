@@ -4,9 +4,9 @@ This context estimates pressure for the front and rear wheels of a bicycle. It u
 
 ## Language
 
-**Preset**:
-A rider-named saved set of calculator inputs that can be restored with one action. A preset holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded.
-_Avoid_: Saved setup, profile, configuration, favorite
+**Saved setup**:
+A rider-named saved set of calculator inputs that can be restored with one action. A **Saved setup** holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded.
+_Avoid_: Preset, profile, configuration, favorite
 
 **Bicycle type**:
 The frame and handlebar shape of the bicycle. It sets how the load splits between the front and rear wheels.
@@ -90,4 +90,4 @@ _Avoid_: Theme switcher, appearance picker
 
 **Share link**:
 A page address that holds the calculator inputs in its query string, so that opening it fills the form and reproduces the **Recommended pressure**.
-_Avoid_: Permalink, saved link, URL preset
+_Avoid_: Permalink, saved link

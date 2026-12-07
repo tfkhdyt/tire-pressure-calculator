@@ -2,25 +2,25 @@
 	import { onMount, tick } from 'svelte';
 	import { Save, FolderOpen, Pencil, Trash2 } from '@lucide/svelte';
 	import {
-		deletePreset,
-		emptyPresetStore,
-		findPreset,
+		deleteSetup,
+		emptySetupStore,
+		findSetup,
 		nameError,
-		readPresetStore,
-		renamePreset,
-		savePreset,
-		writePresetStore
-	} from '#lib/presets.js';
+		readSetupStore,
+		renameSetup,
+		saveSetup,
+		writeSetupStore
+	} from '#lib/saved-setups.js';
 
 	let { calc } = $props();
 
 	const STORAGE_MESSAGES = {
-		saved: 'Browser storage is unavailable. The preset was not saved.',
-		renamed: 'Browser storage is unavailable. The preset was not renamed.',
-		deleted: 'Browser storage is unavailable. The preset was not deleted.'
+		saved: 'Browser storage is unavailable. The setup was not saved.',
+		renamed: 'Browser storage is unavailable. The setup was not renamed.',
+		deleted: 'Browser storage is unavailable. The setup was not deleted.'
 	};
 
-	let store = $state(emptyPresetStore());
+	let store = $state(emptySetupStore());
 	let selectedName = $state('');
 	let status = $state('');
 	let dialogMode = $state('');
@@ -30,35 +30,31 @@
 	let dialogInput = $state(null);
 
 	onMount(() => {
-		store = readPresetStore();
+		store = readSetupStore();
 	});
 
-	const presets = $derived(store.presets);
+	const setups = $derived(store.setups);
 	const hasSelection = $derived(
-		selectedName !== '' && presets.some((preset) => preset.name === selectedName)
+		selectedName !== '' && setups.some((setup) => setup.name === selectedName)
 	);
-	const selectedPreset = $derived(findPreset(presets, selectedName));
+	const selectedSetup = $derived(findSetup(setups, selectedName));
 	const placeholderText = $derived(
-		presets.length === 0 ? 'No saved presets yet' : 'Select a preset...'
+		setups.length === 0 ? 'No saved setups yet' : 'Select a saved setup...'
 	);
 	const dialogTitle = $derived(
-		dialogMode === 'delete'
-			? 'Delete preset'
-			: dialogMode === 'rename'
-				? 'Rename preset'
-				: 'Save preset'
+		dialogMode === 'delete' ? 'Delete setup' : dialogMode === 'rename' ? 'Rename setup' : 'Save setup'
 	);
-	const dialogNameLabel = $derived(dialogMode === 'rename' ? 'New preset name' : 'Preset name');
-	const dialogExisting = $derived(findPreset(presets, dialogName));
+	const dialogNameLabel = $derived(dialogMode === 'rename' ? 'New setup name' : 'Setup name');
+	const dialogExisting = $derived(findSetup(setups, dialogName));
 	const dialogWillUpdate = $derived(
-		dialogMode === 'save' && Boolean(dialogExisting && dialogExisting === selectedPreset)
+		dialogMode === 'save' && Boolean(dialogExisting && dialogExisting === selectedSetup)
 	);
 	const dialogHint = $derived.by(() => {
-		if (dialogMode === 'rename') return 'The new name must not match another preset.';
-		if (dialogName.trim() === '') return 'Enter a name to save the current inputs as a new preset.';
-		if (dialogWillUpdate) return 'Saving replaces the stored inputs of this preset.';
-		if (dialogExisting) return 'This name belongs to another preset. Choose another name.';
-		return 'Saving creates a new preset.';
+		if (dialogMode === 'rename') return 'The new name must not match another saved setup.';
+		if (dialogName.trim() === '') return 'Enter a name to save the current inputs as a new setup.';
+		if (dialogWillUpdate) return 'Saving replaces the stored inputs of this setup.';
+		if (dialogExisting) return 'This name belongs to another saved setup. Choose another name.';
+		return 'Saving creates a new setup.';
 	});
 	const dialogConfirmLabel = $derived(
 		dialogMode === 'delete' ? 'Delete' : dialogMode === 'rename' ? 'Rename' : 'Save'
@@ -76,11 +72,11 @@
 	}
 
 	function findSelected() {
-		return findPreset(store.presets, selectedName);
+		return findSetup(store.setups, selectedName);
 	}
 
 	function persist(result) {
-		const written = writePresetStore(result.store);
+		const written = writeSetupStore(result.store);
 		if (!written.ok) {
 			showStatus(STORAGE_MESSAGES[result.outcome]);
 			return false;
@@ -95,9 +91,9 @@
 	}
 
 	function openDialog(mode) {
-		const preset = findSelected();
+		const setup = findSelected();
 		dialogMode = mode;
-		dialogName = preset ? preset.name : '';
+		dialogName = setup ? setup.name : '';
 		setDialogError('');
 
 		tick().then(() => {
@@ -110,7 +106,7 @@
 				}
 			}
 			if (mode === 'delete') {
-				document.getElementById('cancelPresetDialogBtn')?.focus();
+				document.getElementById('cancelSetupDialogBtn')?.focus();
 				return;
 			}
 			dialogInput?.focus();
@@ -152,7 +148,7 @@
 	function save() {
 		const name = dialogName.trim();
 		if (name === '') {
-			setDialogError('Enter a name for this preset.');
+			setDialogError('Enter a name for this setup.');
 			dialogInput?.focus();
 			return;
 		}
@@ -172,17 +168,17 @@
 			return;
 		}
 
-		const existing = findPreset(store.presets, name);
-		const updating = Boolean(existing && existing === selectedPreset);
+		const existing = findSetup(store.setups, name);
+		const updating = Boolean(existing && existing === selectedSetup);
 		if (existing && !updating) {
-			setDialogError('A preset named "' + name + '" already exists. Choose another name.');
+			setDialogError('A setup named "' + name + '" already exists. Choose another name.');
 			dialogInput?.focus();
 			return;
 		}
 
-		const result = savePreset(store, {
+		const result = saveSetup(store, {
 			name,
-			values: calc.presetValues(),
+			values: calc.setupValues(),
 			sameTireWidth: calc.sameTireWidth
 		});
 		if (!persist(result)) {
@@ -192,15 +188,15 @@
 
 		selectedName = name;
 		closeDialog();
-		showStatus(updating ? 'Preset "' + name + '" updated.' : 'Preset "' + name + '" saved.');
+		showStatus(updating ? 'Setup "' + name + '" updated.' : 'Setup "' + name + '" saved.');
 	}
 
 	function load() {
-		const preset = findSelected();
-		if (!preset) return;
+		const setup = findSelected();
+		if (!setup) return;
 		calc.toolbarStatus = '';
-		calc.applyPreset(preset);
-		showStatus('Preset "' + preset.name + '" loaded.');
+		calc.applySetup(setup);
+		showStatus('Setup "' + setup.name + '" loaded.');
 	}
 
 	function startSave() {
@@ -212,12 +208,12 @@
 	}
 
 	function rename() {
-		const preset = findSelected();
-		if (!preset) return;
+		const setup = findSelected();
+		if (!setup) return;
 
 		const name = dialogName.trim();
 		if (name === '') {
-			setDialogError('Enter a new name for this preset.');
+			setDialogError('Enter a new name for this setup.');
 			dialogInput?.focus();
 			return;
 		}
@@ -229,20 +225,20 @@
 			return;
 		}
 
-		if (name.toLowerCase() === preset.name.toLowerCase()) {
+		if (name.toLowerCase() === setup.name.toLowerCase()) {
 			closeDialog();
 			showStatus('The name is unchanged.');
 			return;
 		}
 
-		const target = findPreset(store.presets, name);
-		if (target && target !== preset) {
-			setDialogError('A preset named "' + name + '" already exists. Choose another name.');
+		const target = findSetup(store.setups, name);
+		if (target && target !== setup) {
+			setDialogError('A setup named "' + name + '" already exists. Choose another name.');
 			dialogInput?.focus();
 			return;
 		}
 
-		const result = renamePreset(store, preset.name, name);
+		const result = renameSetup(store, setup.name, name);
 		if (!persist(result)) {
 			setDialogError(STORAGE_MESSAGES.renamed);
 			return;
@@ -250,7 +246,7 @@
 
 		selectedName = name;
 		closeDialog();
-		showStatus('Preset renamed to "' + name + '".');
+		showStatus('Setup renamed to "' + name + '".');
 	}
 
 	function startDelete() {
@@ -258,10 +254,10 @@
 	}
 
 	function remove() {
-		const preset = findSelected();
-		if (!preset) return;
+		const setup = findSelected();
+		if (!setup) return;
 
-		const result = deletePreset(store, preset.name);
+		const result = deleteSetup(store, setup.name);
 		if (!persist(result)) {
 			setDialogError(STORAGE_MESSAGES.deleted);
 			return;
@@ -269,7 +265,7 @@
 
 		selectedName = '';
 		closeDialog();
-		showStatus('Preset deleted.');
+		showStatus('Setup deleted.');
 	}
 
 	export function reset() {
@@ -280,49 +276,43 @@
 	}
 </script>
 
-<details class="card preset-card">
-	<summary><h2>Presets</h2></summary>
-	<div class="preset-card-body">
+<details class="card saved-setup-card">
+	<summary><h2>Saved setups</h2></summary>
+	<div class="saved-setup-card-body">
 		<div class="field">
-			<label for="presetSelect">Saved presets</label>
+			<label for="setupSelect">Saved setups</label>
 			<select
-				id="presetSelect"
+				id="setupSelect"
 				form="calc-form"
 				value={selectedName}
-				disabled={presets.length === 0}
+				disabled={setups.length === 0}
 				onchange={(event) => (selectedName = event.currentTarget.value)}
 			>
 				<option value="">{placeholderText}</option>
-				{#each presets as preset (preset.name)}
-					<option value={preset.name}>{preset.name}</option>
+				{#each setups as setup (setup.name)}
+					<option value={setup.name}>{setup.name}</option>
 				{/each}
 			</select>
 		</div>
 
-		<span class="hint preset-save-hint" id="hint-savePreset">
-			Saved presets stay in this browser. When you select a preset, Save starts with its name.
+		<span class="hint saved-setup-save-hint" id="hint-saveSetup">
+			Saved setups stay in this browser. When you select a saved setup, Save starts with its name.
 		</span>
 
-		<div class="toolbar preset-actions">
+		<div class="toolbar saved-setup-actions">
 			<button
 				type="button"
 				class="btn"
-				id="savePresetBtn"
+				id="saveSetupBtn"
 				disabled={!calc.canSave}
 				aria-haspopup="dialog"
-				aria-describedby="hint-savePreset"
+				aria-describedby="hint-saveSetup"
 				onclick={startSave}
 			>
 				<Save class="btn-icon" size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
 				Save
 			</button>
-			<button
-				type="button"
-				class="btn"
-				id="loadPresetBtn"
-				disabled={!hasSelection}
-				onclick={load}
-			>
+			<button type="button" class="btn" id="loadSetupBtn" disabled={!hasSelection} onclick={load}>
 				<FolderOpen
 					class="btn-icon"
 					size={20}
@@ -335,7 +325,7 @@
 			<button
 				type="button"
 				class="btn"
-				id="renamePresetBtn"
+				id="renameSetupBtn"
 				disabled={!hasSelection}
 				aria-haspopup="dialog"
 				onclick={startRename}
@@ -352,7 +342,7 @@
 			<button
 				type="button"
 				class="btn"
-				id="deletePresetBtn"
+				id="deleteSetupBtn"
 				disabled={!hasSelection}
 				aria-haspopup="dialog"
 				onclick={startDelete}
@@ -368,7 +358,7 @@
 			</button>
 		</div>
 
-		<p class="status-msg preset-status" id="presetStatus" role="status" aria-live="polite">
+		<p class="status-msg saved-setup-status" id="setupStatus" role="status" aria-live="polite">
 			{status}
 		</p>
 	</div>
@@ -377,47 +367,45 @@
 {#if dialogMode}
 	<dialog
 		bind:this={dialogEl}
-		class="preset-dialog"
-		aria-labelledby="presetDialogTitle"
+		class="saved-setup-dialog"
+		aria-labelledby="setupDialogTitle"
 		onclose={resetDialog}
 	>
-		<form class="preset-dialog-form" onsubmit={onDialogSubmit}>
-			<h2 id="presetDialogTitle">{dialogTitle}</h2>
+		<form class="saved-setup-dialog-form" onsubmit={onDialogSubmit}>
+			<h2 id="setupDialogTitle">{dialogTitle}</h2>
 
 			{#if dialogMode === 'delete'}
-				<p class="preset-dialog-text">
-					Delete preset "{selectedPreset?.name}"? This cannot be undone.
+				<p class="saved-setup-dialog-text">
+					Delete setup "{selectedSetup?.name}"? This cannot be undone.
 				</p>
-				<span class="field-error" id="err-presetDialogName" aria-live="polite">
+				<span class="field-error" id="err-setupDialogName" aria-live="polite">
 					{dialogError}
 				</span>
 			{:else}
 				<div class="field">
-					<label for="presetDialogName">{dialogNameLabel}</label>
+					<label for="setupDialogName">{dialogNameLabel}</label>
 					<input
 						type="text"
-						id="presetDialogName"
+						id="setupDialogName"
 						bind:this={dialogInput}
 						maxlength="60"
 						placeholder="For example: Gravel, dry road"
-						aria-describedby="hint-presetDialogName err-presetDialogName"
+						aria-describedby="hint-setupDialogName err-setupDialogName"
 						aria-invalid={dialogError ? 'true' : undefined}
 						class:invalid={Boolean(dialogError)}
 						bind:value={dialogName}
 						oninput={onDialogInput}
 					/>
-					<span class="hint" id="hint-presetDialogName">{dialogHint}</span>
-					<span class="field-error" id="err-presetDialogName" aria-live="polite">
+					<span class="hint" id="hint-setupDialogName">{dialogHint}</span>
+					<span class="field-error" id="err-setupDialogName" aria-live="polite">
 						{dialogError}
 					</span>
 				</div>
 			{/if}
 
-			<div class="toolbar preset-dialog-actions">
-				<button type="submit" class="btn" id="confirmPresetDialogBtn">
-					{dialogConfirmLabel}
-				</button>
-				<button type="button" class="btn" id="cancelPresetDialogBtn" onclick={closeDialog}>
+			<div class="toolbar saved-setup-dialog-actions">
+				<button type="submit" class="btn" id="confirmSetupDialogBtn">{dialogConfirmLabel}</button>
+				<button type="button" class="btn" id="cancelSetupDialogBtn" onclick={closeDialog}>
 					Cancel
 				</button>
 			</div>

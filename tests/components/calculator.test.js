@@ -104,7 +104,7 @@ describe('calculator page', () => {
 		expect(screen.getByLabelText(/Front tire width/)).toBeInTheDocument();
 	});
 
-	test('saves a preset, changes the form, then loads the saved values', async () => {
+	test('saves a setup, changes the form, then loads the saved values', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
@@ -113,11 +113,11 @@ describe('calculator page', () => {
 
 		await user.click(screen.getByRole('button', { name: /^Save$/ }));
 		const saveDialog = await screen.findByRole('dialog');
-		await user.type(within(saveDialog).getByLabelText('Preset name'), 'Test setup');
+		await user.type(within(saveDialog).getByLabelText('Setup name'), 'Test setup');
 		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
 
-		expect(await screen.findByText('Preset "Test setup" saved.')).toBeInTheDocument();
-		expect(screen.getByLabelText('Saved presets')).toHaveValue('Test setup');
+		expect(await screen.findByText('Setup "Test setup" saved.')).toBeInTheDocument();
+		expect(screen.getByLabelText('Saved setups')).toHaveValue('Test setup');
 
 		const weight = screen.getByLabelText(/Total weight/);
 		await user.clear(weight);
@@ -129,11 +129,11 @@ describe('calculator page', () => {
 		expect(await screen.findByText('33 psi')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: /Clear All/ }));
-		expect(screen.queryByLabelText('Preset name')).not.toBeInTheDocument();
-		expect(screen.getByLabelText('Saved presets')).toHaveValue('');
+		expect(screen.queryByLabelText('Setup name')).not.toBeInTheDocument();
+		expect(screen.getByLabelText('Saved setups')).toHaveValue('');
 	});
 
-	test('a blank preset name shows a name error', async () => {
+	test('a blank setup name shows a name error', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
@@ -142,10 +142,10 @@ describe('calculator page', () => {
 		const saveDialog = await screen.findByRole('dialog');
 		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
 
-		expect(document.getElementById('err-presetDialogName').textContent.trim()).toBe(
-			'Enter a name for this preset.'
+		expect(document.getElementById('err-setupDialogName').textContent.trim()).toBe(
+			'Enter a name for this setup.'
 		);
-		expect(within(saveDialog).getByLabelText('Preset name')).toHaveAttribute(
+		expect(within(saveDialog).getByLabelText('Setup name')).toHaveAttribute(
 			'aria-invalid',
 			'true'
 		);

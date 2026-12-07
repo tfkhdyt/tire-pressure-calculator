@@ -208,16 +208,16 @@ export class CalculatorState {
 	}
 
 	/**
-	 * Apply a saved preset and recalculate at once.
-	 * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} preset
+	 * Apply a saved setup and recalculate at once.
+	 * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} setup
 	 */
-	applyPreset(preset) {
+	applySetup(setup) {
 		for (const key of ALL_KEYS) {
-			if (typeof preset.values[key] === 'string') {
-				this.values[key] = sanitizeValue(key, preset.values[key]);
+			if (typeof setup.values[key] === 'string') {
+				this.values[key] = sanitizeValue(key, setup.values[key]);
 			}
 		}
-		this.sameTireWidth = preset.sameTireWidth === true;
+		this.sameTireWidth = setup.sameTireWidth === true;
 		this.submitted = false;
 		this.touched = {};
 		this.errors = {};
@@ -277,7 +277,7 @@ export class CalculatorState {
 	}
 
 	/** @returns {Record<string, string>} */
-	presetValues() {
+	setupValues() {
 		const values = {};
 		for (const key of ALL_KEYS) {
 			values[key] = String(this.values[key] ?? '').trim();

@@ -17,7 +17,7 @@ async function fillBaseline(user) {
 async function saveAs(user, name) {
 	await user.click(screen.getByRole('button', { name: /^Save$/ }));
 	const dialog = await screen.findByRole('dialog');
-	const field = within(dialog).getByLabelText('Preset name');
+	const field = within(dialog).getByLabelText('Setup name');
 	await user.clear(field);
 	await user.type(field, name);
 	await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
@@ -34,18 +34,18 @@ async function openRename(user) {
 }
 
 function optionNames() {
-	return Array.from(screen.getByLabelText('Saved presets').options)
+	return Array.from(screen.getByLabelText('Saved setups').options)
 		.map((option) => option.value)
 		.filter(Boolean);
 }
 
-describe('preset management', () => {
+describe('saved setup management', () => {
 	beforeEach(() => {
 		window.history.replaceState({}, '', '/');
 		window.localStorage.clear();
 	});
 
-	test('the save dialog starts with the selected preset name', async () => {
+	test('the save dialog starts with the selected setup name', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
@@ -53,20 +53,20 @@ describe('preset management', () => {
 		await saveAs(user, 'Alpha');
 		await saveAs(user, 'Beta');
 
-		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Alpha');
 		const dialog = await openSave(user);
-		const field = within(dialog).getByLabelText('Preset name');
+		const field = within(dialog).getByLabelText('Setup name');
 
 		expect(field).toHaveValue('Alpha');
 		expect(
-			within(dialog).getByText('Saving replaces the stored inputs of this preset.')
+			within(dialog).getByText('Saving replaces the stored inputs of this setup.')
 		).toBeInTheDocument();
 
 		await user.clear(field);
 		await user.type(field, 'Gamma');
 		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
-		expect(await screen.findByText('Preset "Gamma" saved.')).toBeInTheDocument();
+		expect(await screen.findByText('Setup "Gamma" saved.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha', 'Beta', 'Gamma']);
 	});
 
@@ -88,12 +88,12 @@ describe('preset management', () => {
 		await fillBaseline(user);
 		await saveAs(user, 'Alpha');
 		await saveAs(user, 'Beta');
-		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Alpha');
 
 		await user.click(screen.getByRole('button', { name: /^Delete$/ }));
 		let dialog = await screen.findByRole('dialog');
 		expect(
-			within(dialog).getByText('Delete preset "Alpha"? This cannot be undone.')
+			within(dialog).getByText('Delete setup "Alpha"? This cannot be undone.')
 		).toBeInTheDocument();
 
 		await user.click(within(dialog).getByRole('button', { name: /Cancel/ }));
@@ -104,22 +104,22 @@ describe('preset management', () => {
 		dialog = await screen.findByRole('dialog');
 		await user.click(within(dialog).getByRole('button', { name: /^Delete$/ }));
 
-		expect(await screen.findByText('Preset deleted.')).toBeInTheDocument();
+		expect(await screen.findByText('Setup deleted.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Beta']);
-		expect(screen.getByLabelText('Saved presets')).toHaveValue('');
+		expect(screen.getByLabelText('Saved setups')).toHaveValue('');
 	});
 
-	test('rename uses its own field and leaves the presets untouched when the name is taken', async () => {
+	test('rename uses its own field and leaves the setups untouched when the name is taken', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
 		await saveAs(user, 'Alpha');
 		await saveAs(user, 'Beta');
 
-		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Alpha');
 		const dialog = await openRename(user);
 
-		const renameField = within(dialog).getByLabelText('New preset name');
+		const renameField = within(dialog).getByLabelText('New setup name');
 		expect(renameField).toHaveValue('Alpha');
 		await user.clear(renameField);
 		await user.type(renameField, 'Beta');
@@ -127,34 +127,34 @@ describe('preset management', () => {
 
 		expect(
 			await within(dialog).findByText(
-				'A preset named "Beta" already exists. Choose another name.'
+				'A setup named "Beta" already exists. Choose another name.'
 			)
 		).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha', 'Beta']);
-		expect(screen.getByLabelText('Saved presets')).toHaveValue('Alpha');
+		expect(screen.getByLabelText('Saved setups')).toHaveValue('Alpha');
 	});
 
-	test('renaming a preset updates the selection and the list', async () => {
+	test('renaming a setup updates the selection and the list', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
 		await saveAs(user, 'Alpha');
 
-		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Alpha');
 		const dialog = await openRename(user);
 
-		const renameField = within(dialog).getByLabelText('New preset name');
+		const renameField = within(dialog).getByLabelText('New setup name');
 		await user.clear(renameField);
 		await user.type(renameField, 'Gravel');
 		await user.click(within(dialog).getByRole('button', { name: /^Rename$/ }));
 
-		expect(await screen.findByText('Preset renamed to "Gravel".')).toBeInTheDocument();
+		expect(await screen.findByText('Setup renamed to "Gravel".')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Gravel']);
-		expect(screen.getByLabelText('Saved presets')).toHaveValue('Gravel');
+		expect(screen.getByLabelText('Saved setups')).toHaveValue('Gravel');
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 	});
 
-	test('saving with a name that belongs to another preset is rejected', async () => {
+	test('saving with a name that belongs to another setup is rejected', async () => {
 		const user = userEvent.setup();
 		render(Page);
 		await fillBaseline(user);
@@ -162,18 +162,18 @@ describe('preset management', () => {
 		await saveAs(user, 'Beta');
 
 		const dialog = await openSave(user);
-		const field = within(dialog).getByLabelText('Preset name');
+		const field = within(dialog).getByLabelText('Setup name');
 		await user.clear(field);
 		await user.type(field, 'Alpha');
 		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(
 			await within(dialog).findByText(
-				'A preset named "Alpha" already exists. Choose another name.'
+				'A setup named "Alpha" already exists. Choose another name.'
 			)
 		).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha', 'Beta']);
-		expect(within(dialog).getByLabelText('Preset name')).toHaveValue('Alpha');
+		expect(within(dialog).getByLabelText('Setup name')).toHaveValue('Alpha');
 	});
 
 	test('saving the selected name updates the stored inputs', async () => {
@@ -187,19 +187,40 @@ describe('preset management', () => {
 		await user.type(weight, '85');
 
 		const dialog = await openSave(user);
-		expect(within(dialog).getByLabelText('Preset name')).toHaveValue('Alpha');
+		expect(within(dialog).getByLabelText('Setup name')).toHaveValue('Alpha');
 		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
-		expect(await screen.findByText('Preset "Alpha" updated.')).toBeInTheDocument();
+		expect(await screen.findByText('Setup "Alpha" updated.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha']);
 
 		const saved = JSON.parse(window.localStorage.getItem('presets'));
-		expect(saved.presets[0].values.totalWeight).toBe('85');
+		expect(saved.setups[0].values.totalWeight).toBe('85');
 
 		await user.clear(weight);
 		await user.type(weight, '75');
-		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Alpha');
 		await user.click(screen.getByRole('button', { name: /^Load$/ }));
 		expect(weight).toHaveValue(85);
+	});
+
+	test('loads saved data from the old presets property', async () => {
+		window.localStorage.setItem(
+			'presets',
+			JSON.stringify({
+				version: 1,
+				presets: [
+					{
+						name: 'Old setup',
+						values: { totalWeight: '70' },
+						sameTireWidth: true
+					}
+				]
+			})
+		);
+
+		render(Page);
+
+		expect(await screen.findByRole('option', { name: 'Old setup' })).toBeInTheDocument();
+		expect(optionNames()).toEqual(['Old setup']);
 	});
 });

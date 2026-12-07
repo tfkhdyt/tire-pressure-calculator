@@ -30,7 +30,7 @@ pnpm preview
 
 The app is fully prerendered. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed app is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
-Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. Opening a share link with a complete setup shows the estimate at once. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
+Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a share link with a complete setup shows the estimate at once. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved setups are stored in local storage.
 
 ## Inputs and outputs
 
@@ -61,13 +61,13 @@ For each wheel the page shows:
 
 See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for every option, input range, and multiplier.
 
-## Presets
+## Saved setups
 
-The Presets card sits below the results card in the right column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the preset name. To fill the form and recompute the result, select a saved preset and choose Load.
+The Saved setups card sits below the results card in the right column. It starts collapsed; select the Saved setups heading to expand or collapse it. The card saves a named set of the inputs above, including the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the setup name. To fill the form and recompute the result, select a saved setup and choose Load.
 
-Presets are saved in this browser's local storage under the key "presets". They are sorted by name. The save dialog starts with the name of the selected preset. Save replaces that preset. Clear the name or type another name to create a new preset. A name that belongs to a different preset is rejected. Choose Rename to open the same dialog with the current name of the selected preset. Delete opens a confirmation dialog. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
+Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a saved setup.
 
-Saving a preset needs complete and valid inputs, the same as a result. Names are limited to 60 characters. If local storage is blocked or full, the calculator still works, the preset list is left unchanged, and the status message names the action that failed.
+Saving a setup needs complete and valid inputs, the same as a result. Names are limited to 60 characters. If local storage is blocked or full, the calculator still works, the setup list is left unchanged, and the status message names the action that failed.
 
 ## Worked example
 
@@ -109,11 +109,11 @@ The full arithmetic, all factor tables, and the limits of the model are on the [
 - The model is empirical and scaled from one calibration point. No research paper or test data in this repository supports the exponents or the multipliers.
 - There is no temperature compensation, casing stiffness model, rolling resistance model, or brand specific table. Use another tool when you need those things.
 - At extreme inputs, a hookless rim cap can make the minimum safe pressure print above the recommended pressure. Check the tire and rim limits before you ride.
-- The page recalculates when you press **Calculate** or load a preset.
+- The page recalculates when you press **Calculate** or load a saved setup.
 
 ## Privacy
 
-All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved presets, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
+All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
 
 The site is fully prerendered at build time. Cloudflare serves static files only.
 
@@ -125,14 +125,14 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 
 - `src/routes/` holds the three pages: the calculator at `/`, the methodology page at `/methodology`, and the privacy page at `/privacy`.
 - `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
-- `src/lib/components/` holds the calculator form, the results panel, the presets card, the shared field, and the theme control.
+- `src/lib/components/` holds the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
 - `src/lib/calculator/` holds the arithmetic, the field metadata, and the form state.
-- `src/lib/presets.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
+- `src/lib/saved-setups.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install and uses stale-while-revalidate for same-origin GET requests.
 - `static/` holds the manifest, the favicon, and the icons.
 
-Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the preset store, theme resolution, share links, the form flows, and the theme control.
+Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the saved setup store, theme resolution, share links, the form flows, and the theme control.
 
 The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the three pages, the manifest, the icons, the service worker, and every local link exist in `build/`.
 

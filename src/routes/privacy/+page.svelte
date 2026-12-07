@@ -35,12 +35,13 @@
 		The value stays on your device. To remove it, clear site data in your browser.
 	</p>
 
-	<h3>Presets</h3>
+	<h3>Saved setups</h3>
 	<p>
-		The calculator has a Presets section. When you save a preset, the inputs are saved in your browser
-		local storage under the key "presets". The preset does not include the calculated result or the theme.
-		You can load, rename, or delete a preset in the calculator, or remove all presets by clearing site
-		data in your browser. Presets are not sent anywhere and cannot move to another device in this version.
+		The calculator has a Saved setups section. When you save a setup, the inputs are saved in your browser
+		local storage under the key "presets". The key keeps its old name so data from earlier versions still
+		loads. The saved setup does not include the calculated result or the theme. You can load, rename, or
+		delete a saved setup in the calculator, or remove all saved setups by clearing site data in your browser.
+		Saved setups are not sent anywhere and cannot move to another device in this version.
 	</p>
 
 	<h3>Inputs in a share link</h3>
@@ -69,8 +70,8 @@
 	</ul>
 	<p>
 		Because nothing is sent to us, there is no data on our systems to access, correct, export, or delete.
-		You can delete a preset in the calculator at any time. You can also clear site data in your browser to
-		remove all presets and the theme value, as described above.
+		You can delete a saved setup in the calculator at any time. You can also clear site data in your browser
+		to remove all saved setups and the theme value, as described above.
 	</p>
 </section>
 

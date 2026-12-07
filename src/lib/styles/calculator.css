@@ -76,20 +76,20 @@
 	font-weight: 600;
 }
 
-.preset-actions {
+.saved-setup-actions {
 	margin: 12px 0 0;
 }
 
-.preset-status {
+.saved-setup-status {
 	margin: 8px 0 0;
 }
 
-.preset-save-hint {
+.saved-setup-save-hint {
 	display: block;
 	margin-top: 8px;
 }
 
-.preset-dialog {
+.saved-setup-dialog {
 	width: min(420px, calc(100vw - 32px));
 	max-width: 420px;
 	max-height: calc(100vh - 32px);
@@ -103,27 +103,27 @@
 	overflow: auto;
 }
 
-.preset-dialog::backdrop {
+.saved-setup-dialog::backdrop {
 	background: rgba(0, 0, 0, 0.45);
 }
 
-.preset-dialog-form {
+.saved-setup-dialog-form {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 	padding: 18px;
 }
 
-.preset-dialog-form h2 {
+.saved-setup-dialog-form h2 {
 	margin: 0;
 	font-size: 1.15rem;
 }
 
-.preset-dialog-text {
+.saved-setup-dialog-text {
 	margin: 0;
 }
 
-.preset-dialog-actions {
+.saved-setup-dialog-actions {
 	margin: 0;
 }
 
@@ -143,12 +143,12 @@
 	font-size: 1.05rem;
 }
 
-.preset-card {
+.saved-setup-card {
 	padding-top: 2px;
 	padding-bottom: 2px;
 }
 
-.preset-card > summary {
+.saved-setup-card > summary {
 	display: flex;
 	align-items: center;
 	gap: 16px;
@@ -158,11 +158,11 @@
 	user-select: none;
 }
 
-.preset-card > summary::-webkit-details-marker {
+.saved-setup-card > summary::-webkit-details-marker {
 	display: none;
 }
 
-.preset-card > summary::before {
+.saved-setup-card > summary::before {
 	content: "";
 	flex: 0 0 11px;
 	height: 11px;
@@ -172,11 +172,11 @@
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M2 7.75 5.5 3.25 9 7.75' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.preset-card[open] > summary::before {
+.saved-setup-card[open] > summary::before {
 	transform: rotate(180deg);
 }
 
-.preset-card > summary h2 {
+.saved-setup-card > summary h2 {
 	display: inline;
 	flex: 0 0 auto;
 	margin: 0;
@@ -184,7 +184,7 @@
 	padding: 0;
 }
 
-.preset-card > .preset-card-body {
+.saved-setup-card > .saved-setup-card-body {
 	margin-top: 0;
 	border-top: 1px solid var(--surface-alt);
 	padding-top: 8px;
@@ -273,7 +273,7 @@ label {
 
 .btn:focus-visible,
 .tip-btn:focus-visible,
-.preset-card > summary:focus-visible,
+.saved-setup-card > summary:focus-visible,
 input:focus-visible,
 select:focus-visible {
 	outline: 3px solid var(--accent-dark);
