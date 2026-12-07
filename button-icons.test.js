@@ -68,3 +68,45 @@ test("the sprite is inline and uses currentColor", function () {
   assert.ok(sprite, "the sprite block exists");
   assert.match(sprite[0], /stroke="currentColor"/);
 });
+
+const css = fs.readFileSync(path.join(__dirname, "assets/styles/index.css"), "utf8");
+
+function rule(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(escaped + "\\s*\\{([^}]*)\\}"));
+  assert.ok(match, selector + " rule exists");
+  return match[1];
+}
+
+test("buttons lay the icon and label out as a centered row", function () {
+  const base = rule(".btn");
+  assert.match(base, /display:\s*inline-flex/);
+  assert.match(base, /align-items:\s*center/);
+  assert.match(base, /justify-content:\s*center/);
+  assert.match(base, /gap:\s*8px/);
+  assert.match(base, /width:\s*100%/);
+  assert.match(base, /min-height:\s*44px/);
+});
+
+test("button icons keep a fixed 20px box and never shrink", function () {
+  const icon = rule(".btn-icon");
+  assert.match(icon, /width:\s*20px/);
+  assert.match(icon, /height:\s*20px/);
+  assert.match(icon, /flex:\s*0 0 auto/);
+  assert.doesNotMatch(icon, /(^|;)\s*(color|stroke|fill)\s*:/);
+});
+
+test("the sprite block is out of flow and hidden", function () {
+  const sprite = rule(".icon-sprite");
+  assert.match(sprite, /position:\s*absolute/);
+  assert.match(sprite, /width:\s*0/);
+  assert.match(sprite, /height:\s*0/);
+  assert.match(sprite, /overflow:\s*hidden/);
+});
+
+test("wide screens left-align the icon and label row", function () {
+  const wide = css.slice(css.indexOf("@media (min-width: 561px)"));
+  const btn = wide.match(/\.btn\s*\{([^}]*)\}/);
+  assert.ok(btn, "the wide-screen button rule exists");
+  assert.match(btn[1], /justify-content:\s*flex-start/);
+});
