@@ -3,6 +3,7 @@
 	--surface: #ffffff;
 	--surface-alt: #eef2ee;
 	--border: #767e77;
+	--border-soft: #c8d2ca;
 	--text: #1b241d;
 	--muted: #526055;
 	--accent: #1f6f4a;
@@ -23,6 +24,7 @@
 	--surface: #1a211c;
 	--surface-alt: #232c26;
 	--border: #829487;
+	--border-soft: #33413a;
 	--text: #eef3ef;
 	--muted: #b3c2b7;
 	--accent: #4fc08d;
@@ -225,16 +227,15 @@ h1 {
 .page-footer {
 	display: none;
 	flex-direction: column;
-	gap: 8px;
+	gap: 4px;
 	margin-top: 24px;
-	padding-top: 12px;
-	border-top: 1px solid var(--border);
+	padding-top: 8px;
+	border-top: 1px solid var(--border-soft);
 }
 
 .footer-nav {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
 }
 
 .footer-nav a {
@@ -249,22 +250,32 @@ h1 {
 
 .mobile-theme {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 	flex: 0 0 auto;
-	padding-top: 12px;
-	border-top: 1px solid var(--surface-alt);
+	padding-top: 6px;
+	border-top: 0;
+}
+
+.mobile-theme label {
+	color: var(--muted);
+	font-size: 0.95rem;
+	font-weight: 600;
 }
 
 .mobile-theme select {
-	width: 100%;
-	min-height: 44px;
-	padding: 8px 34px 8px 10px;
+	width: auto;
+	flex: 0 0 150px;
+	min-height: 40px;
+	padding: 6px 34px 6px 10px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius);
 	background: var(--surface);
 	color: var(--text);
 	font: inherit;
+	font-size: 0.95rem;
 }
 
 :root[data-theme="dark"] .mobile-theme select {
@@ -273,6 +284,25 @@ h1 {
 	background-position: right 10px center;
 	background-repeat: no-repeat;
 	background-size: 16px 16px;
+}
+
+@media (min-width: 561px) {
+	.page-footer {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 24px;
+	}
+
+	.footer-nav {
+		flex-direction: row;
+		gap: 0 24px;
+	}
+
+	.mobile-theme {
+		margin-left: auto;
+		padding-top: 0;
+	}
 }
 
 @media (max-width: 880px) {
