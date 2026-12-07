@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CalculatorState } from '#lib/calculator/state.svelte.js';
+import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
 
 const BASELINE = {
 	totalWeight: '75',
@@ -11,6 +12,12 @@ const BASELINE = {
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
 	priority: 'balanced'
+};
+
+const SHARED_SETUP = {
+	name: 'Worked example',
+	values: { ...BASELINE },
+	sameTireWidth: true
 };
 
 function makeCalculator() {
@@ -40,7 +47,7 @@ describe('calculator state', () => {
 		expect(calc.canCalculate).toBe(false);
 	});
 
-	test('calculates the worked example and keeps the copy text', () => {
+	test('calculates the worked example', () => {
 		const calc = makeCalculator();
 		calc.calculate();
 
@@ -48,8 +55,6 @@ describe('calculator state', () => {
 		expect(calc.output.result.targetRear).toBe(36);
 		expect(calc.missing).toEqual([]);
 		expect(calc.errors).toEqual({});
-		expect(calc.copyText).toContain('Front recommended pressure: 33 psi');
-		expect(calc.copyText).toContain('Rear recommended pressure: 36 psi');
 	});
 
 	test('reports missing and invalid values without a result', () => {
@@ -86,84 +91,85 @@ describe('calculator state', () => {
 		expect(calc.output).not.toBeNull();
 	});
 
-	test('loads a share link and decides the same width state', () => {
+	test('loads a setup from a Share code and shows the result at once', () => {
 		const calc = new CalculatorState();
-		calc.loadFromQuery(
-			'?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tireWidthRear=42&tubeType=butyl&surface=smooth_asphalt&priority=comfort&sameTireWidth=0'
-		);
+		calc.loadFromSearch('?s=' + encodeShareCode(SHARED_SETUP));
 
 		expect(calc.values.totalWeight).toBe('75');
 		expect(calc.values.bikeType).toBe('gravel');
-		expect(calc.sameTireWidth).toBe(false);
-		expect(calc.canCalculate).toBe(true);
-	});
-
-	test('shows the result at once when a share link holds a complete setup', () => {
-		const calc = new CalculatorState();
-		calc.loadFromQuery(
-			'?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
-		);
-
+		expect(calc.sameTireWidth).toBe(true);
 		expect(calc.output).not.toBeNull();
 		expect(calc.output.result.targetFront).toBe(33);
 		expect(calc.output.result.targetRear).toBe(36);
-		expect(calc.copyText).toContain('Front recommended pressure: 33 psi');
 		expect(calc.showMissing).toBe(false);
 		expect(calc.missing).toEqual([]);
 	});
 
-	test('an incomplete or invalid share link shows no result and no notices', () => {
-		const partial = new CalculatorState();
-		partial.loadFromQuery('?totalWeight=75&bikeType=gravel');
-
-		expect(partial.output).toBeNull();
-		expect(partial.showMissing).toBe(false);
-		expect(partial.missing).toEqual([]);
-
-		const invalid = new CalculatorState();
-		invalid.loadFromQuery(
-			'?totalWeight=999&bikeType=gravel&wheelSize=622&tireWidthFront=40&tubeType=butyl&surface=smooth_asphalt&priority=comfort'
-		);
-
-		expect(invalid.output).toBeNull();
-		expect(invalid.showMissing).toBe(false);
-		expect(invalid.errors).toEqual({});
-	});
-
-	test('rejects select values that are not published options', () => {
+	test('a setup from a Share code is kept for the shared notice', () => {
 		const calc = new CalculatorState();
-		calc.loadFromQuery('?bikeType=rocket&wheelSize=999');
+		calc.loadFromSearch('?s=' + encodeShareCode(SHARED_SETUP));
 
-		expect(calc.values.bikeType).toBe('');
-		expect(calc.values.wheelSize).toBe('');
+		expect(calc.sharedSetup.name).toBe('Worked example');
+		expect(calc.sharedSetup.values.totalWeight).toBe('75');
 	});
 
-	test('rejects query values that a number input would drop', () => {
+	test('builds a Share link for a saved setup', () => {
 		const calc = new CalculatorState();
-		calc.loadFromQuery('?totalWeight=75abc&rimInternalWidth=abc');
-
-		expect(calc.values.totalWeight).toBe('');
-		expect(calc.values.rimInternalWidth).toBe('');
-	});
-
-	test('builds a share link without the rear width while the widths match', () => {
-		const calc = makeCalculator();
-		const url = new URL(calc.shareUrl('https://example.test', '/'));
+		const url = new URL(calc.shareUrlForSetup(SHARED_SETUP, 'https://example.test', '/'));
 
 		expect(url.pathname).toBe('/');
-		expect(url.searchParams.get('totalWeight')).toBe('75');
-		expect(url.searchParams.has('tireWidthRear')).toBe(false);
-		expect(url.searchParams.has('sameTireWidth')).toBe(false);
+		expect(url.searchParams.has('s')).toBe(true);
+		expect(url.searchParams.has('totalWeight')).toBe(false);
+
+		const decoded = decodeShareCode(url.searchParams.get('s'));
+		expect(decoded.name).toBe('Worked example');
+		expect(decoded.values.totalWeight).toBe('75');
 	});
 
-	test('builds a share link with the rear width and the split flag', () => {
-		const calc = makeCalculator();
-		calc.sameTireWidth = false;
-		calc.values.tireWidthRear = '42';
-		const url = new URL(calc.shareUrl('https://example.test', '/'));
+	test('a split width Share code sets the same width state', () => {
+		const calc = new CalculatorState();
+		const setup = {
+			...SHARED_SETUP,
+			sameTireWidth: false,
+			values: { ...SHARED_SETUP.values, tireWidthRear: '42' }
+		};
+		calc.loadFromSearch('?s=' + encodeShareCode(setup));
 
-		expect(url.searchParams.get('tireWidthRear')).toBe('42');
-		expect(url.searchParams.get('sameTireWidth')).toBe('0');
+		expect(calc.sameTireWidth).toBe(false);
+		expect(calc.values.tireWidthFront).toBe('40');
+		expect(calc.values.tireWidthRear).toBe('42');
+		expect(calc.canCalculate).toBe(true);
+	});
+
+	test('an invalid Share code sets an error and leaves no result', () => {
+		const calc = new CalculatorState();
+		calc.loadFromSearch('?s=NOPE');
+
+		expect(calc.shareCodeError).toContain('not valid');
+		expect(calc.sharedSetup).toBeNull();
+		expect(calc.output).toBeNull();
+		expect(calc.showMissing).toBe(false);
+	});
+
+	test('old input query parameters are ignored', () => {
+		const calc = new CalculatorState();
+		calc.loadFromSearch('?totalWeight=75&bikeType=gravel&wheelSize=622');
+
+		expect(calc.values.totalWeight).toBe('');
+		expect(calc.values.bikeType).toBe('');
+		expect(calc.shareCodeError).toBe('');
+		expect(calc.output).toBeNull();
+	});
+
+	test('an edit clears the shared notice', () => {
+		const calc = new CalculatorState();
+		calc.loadFromSearch('?s=' + encodeShareCode(SHARED_SETUP));
+		expect(calc.sharedSetup).not.toBeNull();
+
+		calc.values.totalWeight = '85';
+		calc.onInput('totalWeight');
+
+		expect(calc.sharedSetup).toBeNull();
 	});
 
 	test('applies a saved setup and recalculates at once', () => {
@@ -188,6 +194,8 @@ describe('calculator state', () => {
 		expect(calc.sameTireWidth).toBe(true);
 		expect(calc.output).toBeNull();
 		expect(calc.submitted).toBe(false);
+		expect(calc.sharedSetup).toBeNull();
+		expect(calc.shareCodeError).toBe('');
 		expect(calc.missing.length).toBeGreaterThan(0);
 	});
 });

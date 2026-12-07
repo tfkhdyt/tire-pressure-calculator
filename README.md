@@ -30,7 +30,7 @@ pnpm preview
 
 The app is fully prerendered. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed app is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
-Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a share link with a complete setup shows the estimate at once. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved setups are stored in local storage.
+Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a Share link with a saved setup shows the estimate at once. Use **Share** in the Saved setups card to send a setup to another rider. A theme choice and saved setups are stored in local storage.
 
 ## Inputs and outputs
 
@@ -65,9 +65,13 @@ See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for ev
 
 The Saved setups card sits below the results card in the right column. It starts collapsed; select the Saved setups heading to expand or collapse it. The card saves a named set of the inputs above, including the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the setup name. To fill the form and recompute the result, select a saved setup and choose Load.
 
-Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a saved setup.
+Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups.
 
-Saving a setup needs complete and valid inputs, the same as a result. Names are limited to 60 characters. If local storage is blocked or full, the calculator still works, the setup list is left unchanged, and the status message names the action that failed.
+Choose Share to open a dialog with a Share code and a Share link. The code holds the setup name and inputs. The link puts the code in the page address. Send either one to another rider. The code does not expire and does not change when the setup changes; an edit makes a new code.
+
+To open a setup from a code, open the Saved setups card and paste the code or the full link into **Load from Share code**, then choose **Load code**. The form fills, and a notice with an **Add to saved setups** button appears. Add saves the setup if the name is free. If the name is taken, the Add action opens the save dialog with the conflict message. Saving or loading a saved setup does not change the page address.
+
+Saving a setup needs complete and valid inputs, the same as a result. Names are limited to 60 characters. A Share code stores numeric values to two decimals. If local storage is blocked or full, the calculator still works, the setup list is left unchanged, and the status message names the action that failed.
 
 ## Worked example
 
@@ -84,13 +88,19 @@ This setup is used throughout the methodology page:
 
 It gives **33 psi front** and **36 psi rear**. The range is 32 to 34 psi front and 35 to 37 psi rear. The minimum safe pressure is 30 psi front and 33 psi rear. The wheel load is 35.3 kg front and 39.8 kg rear, and the effective tire width is 40.8 mm on each wheel.
 
-A share link carries the inputs so that one link reproduces the estimate:
+A Share link carries the setup in a Share code, so one link reproduces the estimate:
 
 ```text
-https://tire-pressure.hidayat.dev/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced
+https://tire-pressure.hidayat.dev/?s=041GWNVFE9NPAS10CNW62VBGDHJT03R0001G20D40T206CNZ
 ```
 
-The old `.html` links still work. Cloudflare static assets sends them to the clean page path with a 307 redirect, and the query string is kept.
+The Share code is:
+
+```text
+041G-WNVF-E9NP-AS10-CNW6-2VBG-DHJT-03R0-001G-20D4-0T20-6CNZ
+```
+
+The code holds the name "Worked example" and the inputs above. A receiver can open the link, or paste the code or the full link into **Load from Share code** in the Saved setups card. The old `.html` paths still redirect to the clean page path, and the query string is kept. Old input query links are not read; they open an empty form.
 
 ## How the estimate works
 
@@ -109,11 +119,11 @@ The full arithmetic, all factor tables, and the limits of the model are on the [
 - The model is empirical and scaled from one calibration point. No research paper or test data in this repository supports the exponents or the multipliers.
 - There is no temperature compensation, casing stiffness model, rolling resistance model, or brand specific table. Use another tool when you need those things.
 - At extreme inputs, a hookless rim cap can make the minimum safe pressure print above the recommended pressure. Check the tire and rim limits before you ride.
-- The page recalculates when you press **Calculate** or load a saved setup.
+- The page recalculates when you press **Calculate**, load a saved setup, or open a Share link.
 
 ## Privacy
 
-All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
+All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry a Share code. The code holds the setup name and inputs and leaves out the theme.
 
 The site is fully prerendered at build time. Cloudflare serves static files only.
 
@@ -127,12 +137,12 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 - `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
 - `src/lib/components/` holds the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
 - `src/lib/calculator/` holds the arithmetic, the field metadata, and the form state.
-- `src/lib/saved-setups.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
+- `src/lib/saved-setups.js`, `src/lib/share-code.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install and uses stale-while-revalidate for same-origin GET requests.
 - `static/` holds the manifest, the favicon, and the icons.
 
-Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the saved setup store, theme resolution, share links, the form flows, and the theme control.
+Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the saved setup store, Share codes, theme resolution, the form flows, and the theme control.
 
 The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the three pages, the manifest, the icons, the service worker, and every local link exist in `build/`.
 

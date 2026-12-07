@@ -89,6 +89,29 @@
 	margin-top: 8px;
 }
 
+.shared-setup-notice {
+	margin: 0 0 12px;
+}
+
+.shared-setup-notice .btn {
+	margin-top: 8px;
+}
+
+.share-code-load {
+	margin: 0 0 12px;
+}
+
+.share-code-field {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 1rem;
+	letter-spacing: 0.04em;
+}
+
+.share-dialog-status {
+	order: 0;
+	margin: 0;
+}
+
 .saved-setup-dialog {
 	width: min(420px, calc(100vw - 32px));
 	max-width: 420px;

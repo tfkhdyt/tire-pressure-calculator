@@ -10,7 +10,7 @@
 	let savedSetupsCard;
 
 	onMount(() => {
-		calc.loadFromQuery(window.location.search);
+		calc.loadFromSearch(window.location.search);
 	});
 
 	function clearAll() {

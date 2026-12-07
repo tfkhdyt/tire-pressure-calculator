@@ -1,7 +1,24 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import { encodeShareCode } from '#lib/share-code.js';
 import Page from '../../src/routes/+page.svelte';
+
+const BASELINE_SETUP = {
+	name: 'Worked example',
+	values: {
+		totalWeight: '75',
+		bikeType: 'gravel',
+		wheelSize: '622',
+		rimInternalWidth: '22',
+		tireWidthFront: '40',
+		tireWidthRear: '40',
+		tubeType: 'tubeless_hooked',
+		surface: 'cracked_asphalt',
+		priority: 'balanced'
+	},
+	sameTireWidth: true
+};
 
 async function fillBaseline(user) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
@@ -25,20 +42,40 @@ describe('calculator page', () => {
 		expect(screen.getByRole('button', { name: /Calculate/ })).toBeDisabled();
 	});
 
-	test('a complete share link shows the result as soon as the page opens', async () => {
-		window.history.replaceState(
-			{},
-			'',
-			'/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
-		);
+	test('a complete Share link shows the result as soon as the page opens', async () => {
+		const code = encodeShareCode(BASELINE_SETUP);
+		window.history.replaceState({}, '', '/?s=' + code);
 
 		render(Page);
 
 		expect(await screen.findByText('33 psi')).toBeInTheDocument();
 		expect(screen.getByText('36 psi')).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: /Copy Share Link/ })).toBeVisible();
+		expect(screen.getByText(/Shared setup "Worked example" loaded/)).toBeInTheDocument();
 		expect(screen.queryByText('Required Fields Needed')).not.toBeInTheDocument();
 		expect(screen.queryByText('Fix Invalid Values')).not.toBeInTheDocument();
+	});
+
+	test('an invalid Share link shows a notice and no result', async () => {
+		window.history.replaceState({}, '', '/?s=NOT-A-CODE');
+
+		render(Page);
+
+		expect(await screen.findByText('Share Code Not Valid')).toBeInTheDocument();
+		expect(screen.getByText(/This Share code is not valid/)).toBeInTheDocument();
+		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
+	});
+
+	test('old input link parameters are ignored', async () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
+		);
+
+		render(Page);
+
+		expect(screen.getByLabelText(/Total weight/)).toHaveValue(null);
+		expect(screen.queryByText('33 psi')).not.toBeInTheDocument();
 	});
 
 	test('the worked example calculates 33 psi front and 36 psi rear', async () => {
@@ -54,8 +91,6 @@ describe('calculator page', () => {
 		expect(screen.getByText(/Range: 35 to 37 psi/)).toBeInTheDocument();
 		expect(screen.getByText(/Minimum safe pressure: 30 psi/)).toBeInTheDocument();
 		expect(screen.getByText(/Minimum safe pressure: 33 psi/)).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: /Copy Result/ })).toBeVisible();
-		expect(screen.getByRole('button', { name: /Copy Share Link/ })).toBeVisible();
 	});
 
 	test('clear all resets the form and shows the required fields notice', async () => {
@@ -149,50 +184,5 @@ describe('calculator page', () => {
 			'aria-invalid',
 			'true'
 		);
-	});
-
-	test('copy share link writes the current inputs to the clipboard', async () => {
-		const user = userEvent.setup();
-		const writeText = vi.fn().mockResolvedValue();
-		Object.defineProperty(navigator, 'clipboard', {
-			value: { writeText },
-			configurable: true
-		});
-
-		render(Page);
-		await fillBaseline(user);
-		await user.click(screen.getByRole('button', { name: /Calculate/ }));
-		await screen.findByText('33 psi');
-
-		await user.click(screen.getByRole('button', { name: /Copy Share Link/ }));
-
-		expect(writeText).toHaveBeenCalledTimes(1);
-		const shared = writeText.mock.calls[0][0];
-		expect(shared).toContain('totalWeight=75');
-		expect(shared).toContain('bikeType=gravel');
-		expect(shared).not.toContain('tireWidthRear');
-		expect(await screen.findByText('Share link copied.')).toBeInTheDocument();
-	});
-
-	test('copy result writes the front and rear summary', async () => {
-		const user = userEvent.setup();
-		const writeText = vi.fn().mockResolvedValue();
-		Object.defineProperty(navigator, 'clipboard', {
-			value: { writeText },
-			configurable: true
-		});
-
-		render(Page);
-		await fillBaseline(user);
-		await user.click(screen.getByRole('button', { name: /Calculate/ }));
-		await screen.findByText('33 psi');
-
-		await user.click(screen.getByRole('button', { name: /Copy Result/ }));
-
-		expect(writeText).toHaveBeenCalledTimes(1);
-		const copied = writeText.mock.calls[0][0];
-		expect(copied).toContain('Front recommended pressure: 33 psi');
-		expect(copied).toContain('Rear recommended pressure: 36 psi');
-		expect(await screen.findByText('Result copied.')).toBeInTheDocument();
 	});
 });

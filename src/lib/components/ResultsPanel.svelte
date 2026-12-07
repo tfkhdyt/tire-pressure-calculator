@@ -1,5 +1,4 @@
 <script>
-	import { ClipboardCheck, Link } from '@lucide/svelte';
 	import {
 		formatPressure,
 		formatRange,
@@ -47,27 +46,6 @@
 				: view.params.tireWidthFront + ' mm to ' + view.params.tireWidthRear + ' mm'
 			: ''
 	);
-
-	async function copy(text, successMessage) {
-		if (navigator.clipboard && navigator.clipboard.writeText) {
-			try {
-				await navigator.clipboard.writeText(text);
-				calc.showToolbarStatus(successMessage);
-			} catch (error) {
-				calc.showToolbarStatus('Copy failed.');
-			}
-		} else {
-			calc.showToolbarStatus('Clipboard is not available.');
-		}
-	}
-
-	function copyResult() {
-		if (calc.copyText) copy(calc.copyText, 'Result copied.');
-	}
-
-	function copyLink() {
-		copy(calc.shareUrl(window.location.origin, window.location.pathname), 'Share link copied.');
-	}
 </script>
 
 <section class="card">
@@ -118,39 +96,13 @@
 		</div>
 	</div>
 
-	<div class="toolbar">
-		<button
-			type="button"
-			class="btn"
-			id="copyResultBtn"
-			hidden={!view}
-			disabled={!view}
-			onclick={copyResult}
-		>
-			<ClipboardCheck
-				class="btn-icon"
-				size={20}
-				strokeWidth={1.75}
-				aria-hidden="true"
-				focusable="false"
-			/>
-			Copy Result
-		</button>
-		<button
-			type="button"
-			class="btn"
-			id="copyLinkBtn"
-			hidden={!view}
-			disabled={!view}
-			onclick={copyLink}
-		>
-			<Link class="btn-icon" size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
-			Copy Share Link
-		</button>
-		<span class="status-msg" id="toolbarStatus" role="status">{calc.toolbarStatus}</span>
-	</div>
-
 	<div id="alertsArea">
+		{#if calc.shareCodeError}
+			<div class="notice danger">
+				<h3>Share Code Not Valid</h3>
+				<p>{calc.shareCodeError}</p>
+			</div>
+		{/if}
 		{#if calc.showMissing && Object.keys(calc.errors).length > 0}
 			<div class="notice danger">
 				<h3>Fix Invalid Values</h3>

@@ -5,7 +5,7 @@ This context estimates pressure for the front and rear wheels of a bicycle. It u
 ## Language
 
 **Saved setup**:
-A rider-named saved set of calculator inputs that can be restored with one action. A **Saved setup** holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded.
+A rider-named saved set of calculator inputs that can be restored with one action. A **Saved setup** holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded. A rider can send a **Saved setup** to another rider as a **Share code**.
 _Avoid_: Preset, profile, configuration, favorite
 
 **Bicycle type**:
@@ -88,6 +88,14 @@ _Avoid_: Menu item, nav item
 The input that sets the **Theme** preference to the **System theme**, the **Light theme**, or the **Dark theme**. On the calculator page it sits in the header on wide screens. On narrow screens it sits in the footer.
 _Avoid_: Theme switcher, appearance picker
 
+**Share code**:
+A compact text that holds one **Saved setup**. A **Share link** can carry it. A **Share code** is a snapshot; it does not change when the **Saved setup** changes.
+_Avoid_: Short code, share token, share key
+
+**Shared setup**:
+A **Saved setup** that a rider receives by a **Share code**. A **Shared setup** is not stored until the rider adds it.
+_Avoid_: Received setup, imported setup
+
 **Share link**:
-A page address that holds the calculator inputs in its query string, so that opening it fills the form and reproduces the **Recommended pressure**.
+A page address that holds a **Share code** in its query string, so that opening it fills the form and reproduces the **Recommended pressure**.
 _Avoid_: Permalink, saved link

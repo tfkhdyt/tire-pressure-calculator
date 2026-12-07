@@ -41,20 +41,24 @@
 		local storage under the key "presets". The key keeps its old name so data from earlier versions still
 		loads. The saved setup does not include the calculated result or the theme. You can load, rename, or
 		delete a saved setup in the calculator, or remove all saved setups by clearing site data in your browser.
-		Saved setups are not sent anywhere and cannot move to another device in this version.
 	</p>
 
-	<h3>Inputs in a share link</h3>
+	<h3>Share codes and share links</h3>
 	<p>
-		Clicking Copy Share Link puts your calculator inputs into the page address. Anyone who receives that
-		link can read those inputs and see the result. The site does not store the link or collect the inputs.
-		Click Clear All on the calculator to remove the inputs from the address bar.
+		The Share button makes a Share code from one saved setup. The code holds the setup name and inputs. A
+		Share link puts the code in the page address. Anyone who receives the code or the link can read the
+		setup and see the result. The site does not store the code or collect the inputs. Click Clear All on the
+		calculator to remove the code from the address bar.
+	</p>
+	<p>
+		To load a code, open the Saved setups card and paste the code or the full link into Load from Share
+		code.
 	</p>
 
 	<h3>Clipboard</h3>
 	<p>
-		Clicking Copy Result or Copy Share Link writes text to your clipboard. This happens only when you
-		click. The site does not read your clipboard.
+		Clicking Copy code or Copy link in the Share dialog writes text to your clipboard. This happens only
+		when you click. The site does not read your clipboard.
 	</p>
 </section>
 

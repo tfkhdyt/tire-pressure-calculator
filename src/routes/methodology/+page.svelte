@@ -107,7 +107,7 @@
 		<li>
 			<span class="term">Nothing stands between you and the number.</span> This is one progressive web
 			app. It installs to your device and works offline. No account or product catalog is needed. A
-			share link carries every input, so one link reproduces the exact result.
+			Share code carries every input, so one link reproduces the exact result.
 		</li>
 	</ul>
 

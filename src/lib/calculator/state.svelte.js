@@ -1,4 +1,4 @@
-import { calculate, formatPressure, formatRange } from '#lib/calculator/logic.js';
+import { calculate } from '#lib/calculator/logic.js';
 import {
 	ALL_KEYS,
 	EMPTY_VALUES,
@@ -7,10 +7,11 @@ import {
 	REQUIRED_FIELDS,
 	sanitizeValue
 } from '#lib/calculator/fields.js';
+import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
 
 /**
  * Form state for the calculator. The class keeps the form, validation, the
- * result, and the share link in one place.
+ * result, and the Share code in one place.
  */
 export class CalculatorState {
 	values = $state({ ...EMPTY_VALUES });
@@ -21,8 +22,8 @@ export class CalculatorState {
 	submitted = $state(false);
 	showMissing = $state(false);
 	output = $state(null);
-	copyText = $state('');
-	toolbarStatus = $state('');
+	sharedSetup = $state(null);
+	shareCodeError = $state('');
 
 	/**
 	 * Validate the four numeric fields.
@@ -116,6 +117,7 @@ export class CalculatorState {
 	 */
 	onInput(key) {
 		if (!(key in this.values)) return;
+		this.sharedSetup = null;
 		this.touched[key] = true;
 		if (this.errors[key]) {
 			const next = { ...this.errors };
@@ -139,7 +141,6 @@ export class CalculatorState {
 
 		if (missing.length > 0 || Object.keys(errors).length > 0) {
 			this.output = null;
-			this.copyText = '';
 			return;
 		}
 
@@ -158,21 +159,6 @@ export class CalculatorState {
 		const result = calculate(params);
 
 		this.output = { params, result };
-		this.copyText =
-			'Front recommended pressure: ' +
-			formatPressure(result.targetFront) +
-			' (Range: ' +
-			formatRange(result.rangeFrontLow, result.rangeFrontHigh) +
-			', Minimum safe pressure: ' +
-			formatPressure(result.floorFront) +
-			')\n' +
-			'Rear recommended pressure: ' +
-			formatPressure(result.targetRear) +
-			' (Range: ' +
-			formatRange(result.rangeRearLow, result.rangeRearHigh) +
-			', Minimum safe pressure: ' +
-			formatPressure(result.floorRear) +
-			')';
 	}
 
 	/** Run the form submit path. */
@@ -180,17 +166,6 @@ export class CalculatorState {
 		this.touched = {};
 		this.submitted = true;
 		this.calculate();
-	}
-
-	/**
-	 * Show a short status message above the result buttons.
-	 * @param {string} message
-	 */
-	showToolbarStatus(message) {
-		this.toolbarStatus = message;
-		window.setTimeout(() => {
-			if (this.toolbarStatus === message) this.toolbarStatus = '';
-		}, 2500);
 	}
 
 	/** Reset the form to its first load state. */
@@ -201,17 +176,18 @@ export class CalculatorState {
 		this.touched = {};
 		this.submitted = false;
 		this.output = null;
-		this.copyText = '';
 		this.missing = [];
-		this.toolbarStatus = '';
+		this.sharedSetup = null;
+		this.shareCodeError = '';
 		this.calculate();
 	}
 
 	/**
 	 * Apply a saved setup and recalculate at once.
 	 * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} setup
+	 * @param {{ showMissing?: boolean }} [options]
 	 */
-	applySetup(setup) {
+	applySetup(setup, { showMissing = true } = {}) {
 		for (const key of ALL_KEYS) {
 			if (typeof setup.values[key] === 'string') {
 				this.values[key] = sanitizeValue(key, setup.values[key]);
@@ -221,59 +197,47 @@ export class CalculatorState {
 		this.submitted = false;
 		this.touched = {};
 		this.errors = {};
-		this.calculate();
+		this.calculate({ showMissing });
 	}
 
 	/**
-	 * Fill the form from a share link query string. A share link that already
-	 * holds a complete setup shows its result at once.
+	 * Fill the form from a Share link. Only the `s` parameter is read.
 	 * @param {string} search
 	 */
-	loadFromQuery(search) {
+	loadFromSearch(search) {
+		this.shareCodeError = '';
+		this.sharedSetup = null;
 		if (!search) return;
-		const params = new URLSearchParams(search);
 
-		for (const key of ALL_KEYS) {
-			if (params.has(key)) {
-				this.values[key] = sanitizeValue(key, params.get(key) ?? '');
-			}
+		const code = new URLSearchParams(search).get('s');
+		if (!code) return;
+
+		const setup = decodeShareCode(code);
+		if (!setup) {
+			this.shareCodeError = 'This Share code is not valid. Check that you copied all of it.';
+			return;
 		}
 
-		if (
-			params.get('sameTireWidth') === '0' ||
-			(params.has('tireWidthRear') &&
-				params.get('tireWidthRear') !== params.get('tireWidthFront'))
-		) {
-			this.sameTireWidth = false;
-		}
-
-		if (!this.canCalculate) return;
-		if (Object.keys(this.validateNumbers().errors).length > 0) return;
-
-		this.calculate({ showMissing: false });
+		this.sharedSetup = setup;
+		this.applySetup(setup, { showMissing: false });
 	}
 
 	/**
-	 * Build the share link for the current inputs.
+	 * Build the Share link for one setup.
+	 * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} setup
 	 * @param {string} origin
 	 * @param {string} pathname
-	 * @returns {string}
+	 * @returns {string | null}
 	 */
-	shareUrl(origin, pathname) {
-		const params = new URLSearchParams();
-
-		for (const key of ALL_KEYS) {
-			if (key === 'tireWidthRear' && this.sameTireWidth) continue;
-			const value = String(this.values[key] ?? '').trim();
-			if (value !== '') params.set(key, value);
-		}
-		if (!this.sameTireWidth) params.set('sameTireWidth', '0');
+	shareUrlForSetup(setup, origin, pathname) {
+		const code = encodeShareCode(setup);
+		if (!code) return null;
 
 		const baseUrl =
 			origin && origin !== 'null'
 				? origin + pathname
 				: window.location.href.split('?')[0];
-		return baseUrl + '?' + params.toString();
+		return baseUrl + '?s=' + code;
 	}
 
 	/** @returns {Record<string, string>} */
