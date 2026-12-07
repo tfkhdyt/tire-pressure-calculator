@@ -1,7 +1,7 @@
 {
 	"name": "Bicycle Tire Pressure Calculator",
 	"short_name": "Tire Pressure",
-	"description": "Calculate cold front and rear bicycle tire pressure from your weight, wheels, tires, and road surface.",
+	"description": "Calculate front and rear bicycle tire pressure from your weight, wheels, tires, and road surface.",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",

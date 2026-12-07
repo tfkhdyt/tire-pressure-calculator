@@ -185,7 +185,7 @@
 				<ul>
 					<li>Use a tube rated for your {widthDesc} tire width, not a narrow road TPU tube.</li>
 					<li>Pump only 3 psi to 5 psi outside the tire during installation.</li>
-					<li>Check cold pressure and valve core tightness before each ride.</li>
+					<li>Check tire pressure and valve core tightness before each ride.</li>
 				</ul>
 			</div>
 		{/if}

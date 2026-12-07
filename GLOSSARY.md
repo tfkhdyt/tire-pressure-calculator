@@ -1,6 +1,6 @@
 # Bicycle Tire Pressure Calculator
 
-This context estimates cold pressure for the front and rear wheels of a bicycle. It uses the load, wheels, tires, tube system, surface, and the rider's priority.
+This context estimates pressure for the front and rear wheels of a bicycle. It uses the load, wheels, tires, tube system, surface, and the rider's priority.
 
 ## Language
 
@@ -48,12 +48,8 @@ _Avoid_: Weight split, axle load
 The tire width used in the estimate after the rim width is taken into account. It is estimated from the **Tire width** when the rider leaves the rim width blank.
 _Avoid_: Mounted width, measured tire width
 
-**Cold pressure**:
-The pressure in a tire before the ride, measured while the tire is cold. The **Recommended pressure** is a cold pressure.
-_Avoid_: Hot pressure, riding pressure, warm pressure
-
 **Recommended pressure**:
-The target cold pressure for one wheel. It is the main result of the calculator.
+The target pressure for one wheel. It is the main result of the calculator.
 _Avoid_: Target pressure, recommended tire pressure, result
 
 **Range**:

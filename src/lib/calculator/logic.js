@@ -73,7 +73,7 @@ export function clamp(val, min, max) {
 }
 
 /**
- * Estimate the cold pressure for both wheels.
+ * Estimate the pressure for both wheels.
  * @param {CalculatorInput} p
  * @returns {CalculatorResult}
  */

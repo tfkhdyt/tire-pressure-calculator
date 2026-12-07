@@ -1,8 +1,8 @@
 # Bicycle Tire Pressure Calculator
 
-A static web page that estimates cold pressure for the front and rear wheels of a bicycle. It shows every coefficient, the calibration point, and the safety bounds for each wheel, so you can repeat the arithmetic before you trust the estimate.
+A progressive web app that estimates pressure for the front and rear wheels of a bicycle. It installs to your device and works offline. It shows every coefficient, the calibration point, and the safety bounds for each wheel, so you can repeat the arithmetic before you trust the estimate.
 
-> **Safety note**: This estimate is a cold starting pressure. The model is empirical, and this repository has no tire test data that validates it. Check the limit printed on the tire and the limit set by the rim maker. If the two differ, follow the lower value. Then adjust for signs such as squirm, bounce, or rim strikes.
+> **Safety note**: This estimate is a starting pressure. The model is empirical, and this repository has no tire test data that validates it. Check the limit printed on the tire and the limit set by the rim maker. If the two differ, follow the lower value. Then adjust for signs such as squirm, bounce, or rim strikes.
 
 ## Why this project exists
 
@@ -28,7 +28,7 @@ pnpm build
 pnpm preview
 ```
 
-The site is static. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
+The app is fully prerendered. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed app is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
 Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. Opening a share link with a complete setup shows the estimate at once. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
 
@@ -54,7 +54,7 @@ Display choice:
 
 For each wheel the page shows:
 
-- **Recommended pressure**: the cold pressure to start from, in psi with the same value in bar below it.
+- **Recommended pressure**: the pressure to start from, in psi with the same value in bar below it.
 - **Range**: the band around that pressure. Its lower end never falls below the minimum safe pressure.
 - **Minimum safe pressure**: the lowest pressure the estimate allows.
 - **Wheel load** and **Effective tire width**, shown below the estimate.

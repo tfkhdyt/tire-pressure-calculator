@@ -37,7 +37,7 @@
 			<tbody>
 				<tr>
 					<th scope="row">This calculator</th>
-					<td>What cold pressure fits the load, tire volume, surface, and your stated goal?</td>
+					<td>What pressure fits the load, tire volume, surface, and your stated goal?</td>
 					<td>
 						Total weight, bicycle type, wheel size, rim internal width, front and rear tire width,
 						tube system, surface, and priority.
@@ -105,9 +105,9 @@
 			tire width.
 		</li>
 		<li>
-			<span class="term">Nothing stands between you and the number.</span> This is one static page. No
-			account, app, or product catalog is needed. A share link carries every input, so one link
-			reproduces the exact result.
+			<span class="term">Nothing stands between you and the number.</span> This is one progressive web
+			app. It installs to your device and works offline. No account or product catalog is needed. A
+			share link carries every input, so one link reproduces the exact result.
 		</li>
 	</ul>
 
@@ -401,7 +401,7 @@ target                = max(minimum safe pressure, round(target))</code></pre>
 		<li>No research paper or source is cited in this project for the exponents or the multipliers.</li>
 		<li>It does not model temperature, casing stiffness, brand specific tires, or rolling resistance.</li>
 		<li>
-			The result is a cold pressure. Check the limit printed on the tire and the limit set by the rim
+			The result is a starting pressure. Check the limit printed on the tire and the limit set by the rim
 			maker. If the two differ, follow the lower value.
 		</li>
 		<li>
