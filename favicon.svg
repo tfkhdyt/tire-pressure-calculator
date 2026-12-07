@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bicycle tire pressure gauge">
+  <title>Bicycle tire pressure calculator</title>
+  <rect width="64" height="64" rx="14" fill="#e3f1ea"/>
+
+  <!-- Tire -->
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#1f6f4a" stroke-width="7"/>
+
+  <!-- Pressure gauge arc -->
+  <path d="M21.4 42.6 A15 15 0 1 1 42.6 42.6"
+        fill="none" stroke="#8fc7a9" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Gauge ticks -->
+  <path d="M17.6 32h4 M32 14.4v4 M46.4 32h-4"
+        fill="none" stroke="#1f6f4a" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Needle and pivot -->
+  <path d="M32 32 41 23" fill="none" stroke="#1f6f4a" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="4" fill="#1f6f4a"/>
+</svg>

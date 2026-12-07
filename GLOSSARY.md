@@ -12,6 +12,10 @@ _Avoid_: Bike posture, riding style
 The bead seat diameter of a wheel, given in millimetres.
 _Avoid_: Wheel diameter, rim size
 
+**Rim internal width**:
+The distance between the rim walls, given in millimetres. It feeds the **Effective tire width** estimate.
+_Avoid_: Rim width, inner rim width
+
 **Tire width**:
 The nominal width of a tire, given in millimetres.
 _Avoid_: Tire size, tyre width
@@ -28,6 +32,10 @@ _Avoid_: Road condition, terrain
 The rider's main goal for the pressure, such as comfort, efficiency, or protection.
 _Avoid_: Preference, riding goal
 
+**Total weight**:
+The rider, the bicycle, water, and bags together. The calculator splits it between the front and rear wheels.
+_Avoid_: Rider weight, system weight, total mass
+
 **Wheel load**:
 The share of the total weight carried by one wheel.
 _Avoid_: Weight split, axle load
@@ -35,6 +43,10 @@ _Avoid_: Weight split, axle load
 **Effective tire width**:
 The tire width used in the estimate after the rim width is taken into account. It is estimated from the **Tire width** when the rider leaves the rim width blank.
 _Avoid_: Mounted width, measured tire width
+
+**Cold pressure**:
+The pressure in a tire before the ride, measured while the tire is cold. The **Recommended pressure** is a cold pressure.
+_Avoid_: Hot pressure, riding pressure, warm pressure
 
 **Recommended pressure**:
 The target cold pressure for one wheel. It is the main result of the calculator.
