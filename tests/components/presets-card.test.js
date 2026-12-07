@@ -15,21 +15,21 @@ async function fillBaseline(user) {
 }
 
 async function saveAs(user, name) {
-	await user.click(screen.getByRole('button', { name: /Save preset/ }));
+	await user.click(screen.getByRole('button', { name: /^Save$/ }));
 	const dialog = await screen.findByRole('dialog');
 	const field = within(dialog).getByLabelText('Preset name');
 	await user.clear(field);
 	await user.type(field, name);
-	await user.click(within(dialog).getByRole('button', { name: /Save preset/ }));
+	await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 }
 
 async function openSave(user) {
-	await user.click(screen.getByRole('button', { name: /Save preset/ }));
+	await user.click(screen.getByRole('button', { name: /^Save$/ }));
 	return screen.findByRole('dialog');
 }
 
 async function openRename(user) {
-	await user.click(screen.getByRole('button', { name: /Rename preset/ }));
+	await user.click(screen.getByRole('button', { name: /^Rename$/ }));
 	return screen.findByRole('dialog');
 }
 
@@ -64,7 +64,7 @@ describe('preset management', () => {
 
 		await user.clear(field);
 		await user.type(field, 'Gamma');
-		await user.click(within(dialog).getByRole('button', { name: /Save preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(await screen.findByText('Preset "Gamma" saved.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha', 'Beta', 'Gamma']);
@@ -90,7 +90,7 @@ describe('preset management', () => {
 		await saveAs(user, 'Beta');
 		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
 
-		await user.click(screen.getByRole('button', { name: /Delete preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Delete$/ }));
 		let dialog = await screen.findByRole('dialog');
 		expect(
 			within(dialog).getByText('Delete preset "Alpha"? This cannot be undone.')
@@ -100,9 +100,9 @@ describe('preset management', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha', 'Beta']);
 
-		await user.click(screen.getByRole('button', { name: /Delete preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Delete$/ }));
 		dialog = await screen.findByRole('dialog');
-		await user.click(within(dialog).getByRole('button', { name: /Delete preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Delete$/ }));
 
 		expect(await screen.findByText('Preset deleted.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Beta']);
@@ -123,7 +123,7 @@ describe('preset management', () => {
 		expect(renameField).toHaveValue('Alpha');
 		await user.clear(renameField);
 		await user.type(renameField, 'Beta');
-		await user.click(within(dialog).getByRole('button', { name: /Rename preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Rename$/ }));
 
 		expect(
 			await within(dialog).findByText(
@@ -146,7 +146,7 @@ describe('preset management', () => {
 		const renameField = within(dialog).getByLabelText('New preset name');
 		await user.clear(renameField);
 		await user.type(renameField, 'Gravel');
-		await user.click(within(dialog).getByRole('button', { name: /Rename preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Rename$/ }));
 
 		expect(await screen.findByText('Preset renamed to "Gravel".')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Gravel']);
@@ -165,7 +165,7 @@ describe('preset management', () => {
 		const field = within(dialog).getByLabelText('Preset name');
 		await user.clear(field);
 		await user.type(field, 'Alpha');
-		await user.click(within(dialog).getByRole('button', { name: /Save preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(
 			await within(dialog).findByText(
@@ -188,7 +188,7 @@ describe('preset management', () => {
 
 		const dialog = await openSave(user);
 		expect(within(dialog).getByLabelText('Preset name')).toHaveValue('Alpha');
-		await user.click(within(dialog).getByRole('button', { name: /Save preset/ }));
+		await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(await screen.findByText('Preset "Alpha" updated.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha']);
@@ -199,7 +199,7 @@ describe('preset management', () => {
 		await user.clear(weight);
 		await user.type(weight, '75');
 		await user.selectOptions(screen.getByLabelText('Saved presets'), 'Alpha');
-		await user.click(screen.getByRole('button', { name: /Load preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Load$/ }));
 		expect(weight).toHaveValue(85);
 	});
 });

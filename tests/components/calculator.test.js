@@ -111,10 +111,10 @@ describe('calculator page', () => {
 		await user.click(screen.getByRole('button', { name: /Calculate/ }));
 		await screen.findByText('33 psi');
 
-		await user.click(screen.getByRole('button', { name: /Save preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Save$/ }));
 		const saveDialog = await screen.findByRole('dialog');
 		await user.type(within(saveDialog).getByLabelText('Preset name'), 'Test setup');
-		await user.click(within(saveDialog).getByRole('button', { name: /Save preset/ }));
+		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(await screen.findByText('Preset "Test setup" saved.')).toBeInTheDocument();
 		expect(screen.getByLabelText('Saved presets')).toHaveValue('Test setup');
@@ -124,7 +124,7 @@ describe('calculator page', () => {
 		await user.type(weight, '85');
 		expect(weight).toHaveValue(85);
 
-		await user.click(screen.getByRole('button', { name: /Load preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Load$/ }));
 		await waitFor(() => expect(weight).toHaveValue(75));
 		expect(await screen.findByText('33 psi')).toBeInTheDocument();
 
@@ -138,9 +138,9 @@ describe('calculator page', () => {
 		render(Page);
 		await fillBaseline(user);
 
-		await user.click(screen.getByRole('button', { name: /Save preset/ }));
+		await user.click(screen.getByRole('button', { name: /^Save$/ }));
 		const saveDialog = await screen.findByRole('dialog');
-		await user.click(within(saveDialog).getByRole('button', { name: /Save preset/ }));
+		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
 
 		expect(document.getElementById('err-presetDialogName').textContent.trim()).toBe(
 			'Enter a name for this preset.'

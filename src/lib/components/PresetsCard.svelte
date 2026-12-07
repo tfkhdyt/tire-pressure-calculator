@@ -61,11 +61,7 @@
 		return 'Saving creates a new preset.';
 	});
 	const dialogConfirmLabel = $derived(
-		dialogMode === 'delete'
-			? 'Delete preset'
-			: dialogMode === 'rename'
-				? 'Rename preset'
-				: 'Save preset'
+		dialogMode === 'delete' ? 'Delete' : dialogMode === 'rename' ? 'Rename' : 'Save'
 	);
 
 	function showStatus(message) {
@@ -318,7 +314,7 @@
 				onclick={startSave}
 			>
 				<Save class="btn-icon" size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
-				Save preset
+				Save
 			</button>
 			<button
 				type="button"
@@ -334,7 +330,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Load preset
+				Load
 			</button>
 			<button
 				type="button"
@@ -351,7 +347,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Rename preset
+				Rename
 			</button>
 			<button
 				type="button"
@@ -368,7 +364,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Delete preset
+				Delete
 			</button>
 		</div>
 
