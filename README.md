@@ -22,7 +22,7 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/`.
 
-Press **Calculate** after you change a field. The page does not recalculate while you type. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice is stored in local storage.
+Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
 
 ## Inputs and outputs
 
@@ -53,6 +53,14 @@ For each wheel the page shows:
 - **Wheel load** and **Effective tire width**, shown below the estimate.
 
 See [methodology.html](./methodology.html) for every option, input range, and multiplier.
+
+## Presets
+
+The Presets card sits below the inputs card in the left column. It saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
+
+Presets are saved in this browser's local storage under the key "presets". They are sorted by name. Saving or renaming to a name that is already in use asks before replacing the old preset, and deleting a preset asks before removing it. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
+
+Saving a preset needs complete and valid inputs, the same as a result. Names are limited to 60 characters. If local storage is blocked or full, the calculator still works, the preset list is left unchanged, and the status message names the action that failed.
 
 ## Worked example
 
@@ -92,19 +100,19 @@ The full arithmetic, all factor tables, and the limits of the model are in [meth
 - The model is empirical and scaled from one calibration point. No research paper or test data in this repository supports the exponents or the multipliers.
 - There is no temperature compensation, casing stiffness model, rolling resistance model, or brand specific table. Use another tool when you need those things.
 - At extreme inputs, a hookless rim cap can make the minimum safe pressure print above the recommended pressure. Check the tire and rim limits before you ride.
-- The page recalculates only when you press **Calculate**.
+- The page recalculates when you press **Calculate** or load a preset.
 
 ## Privacy
 
-All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage only for the theme choice, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
+All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved presets, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
 
 Read [privacy.html](./privacy.html) for the full policy.
 
 ## Development
 
-The project is three HTML files with inline CSS and JavaScript. The calculator itself has no dependency, build step, or automated test. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html).
+The project is three HTML files with inline CSS and JavaScript, plus `presets.js` for the preset rules. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset logic. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html).
 
-The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md).
+The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0003](./docs/adr/0003-node-test-runner.md) for the test setup.
 
 Use the terms in [GLOSSARY.md](./GLOSSARY.md) when you write about the domain.
 
@@ -119,7 +127,7 @@ npm install
 npm run deploy
 ```
 
-`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only `index.html`, `methodology.html`, `privacy.html`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
+`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only `index.html`, `methodology.html`, `privacy.html`, `presets.js`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
 
 ## Contributing
 

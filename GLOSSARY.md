@@ -4,6 +4,10 @@ This context estimates cold pressure for the front and rear wheels of a bicycle.
 
 ## Language
 
+**Preset**:
+A rider-named saved set of calculator inputs that can be restored with one action. A preset holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded.
+_Avoid_: Saved setup, profile, configuration, favorite
+
 **Bicycle type**:
 The frame and handlebar shape of the bicycle. It sets how the load splits between the front and rear wheels.
 _Avoid_: Bike posture, riding style

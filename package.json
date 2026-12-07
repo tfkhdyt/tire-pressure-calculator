@@ -1,7 +1,8 @@
 {
   "scripts": {
     "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
+    "preview": "wrangler dev",
+    "test": "node --test presets.test.js"
   },
   "devDependencies": {
     "wrangler": "^4.171.0"

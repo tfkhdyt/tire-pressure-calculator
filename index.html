@@ -193,6 +193,14 @@
       font-weight: 600;
     }
 
+    .preset-actions {
+      margin: 12px 0 0;
+    }
+
+    .preset-status {
+      margin: 8px 0 0;
+    }
+
     .layout {
       display: grid;
       grid-template-columns: 1fr;
@@ -410,6 +418,7 @@
     }
 
     input[type="number"],
+    input[type="text"],
     select {
       width: 100%;
       max-width: 100%;
@@ -433,6 +442,7 @@
     }
 
     input[type="number"]:focus,
+    input[type="text"]:focus,
     select:focus {
       outline: 3px solid var(--accent-dark);
       border-color: var(--accent-dark);
@@ -870,6 +880,29 @@
             <button type="button" class="btn" id="resetBtn">Clear All</button>
           </div>
         </section>
+
+        <section class="card" aria-labelledby="presetsHeading">
+          <h2 id="presetsHeading">Presets</h2>
+          <div class="field">
+            <label for="presetName">Preset name</label>
+            <input type="text" id="presetName" maxlength="60" placeholder="For example: Gravel, dry road" aria-describedby="hint-presetName err-presetName">
+            <span class="hint" id="hint-presetName">Save and load stay in this browser. Names must be unique. Save is available once every calculator input is complete and valid.</span>
+            <span class="field-error" id="err-presetName" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="presetSelect">Saved presets</label>
+            <select id="presetSelect" disabled>
+              <option value="">No saved presets yet</option>
+            </select>
+          </div>
+          <div class="toolbar preset-actions">
+            <button type="button" class="btn" id="savePresetBtn" disabled>Save preset</button>
+            <button type="button" class="btn" id="loadPresetBtn" disabled>Load preset</button>
+            <button type="button" class="btn" id="renamePresetBtn" disabled>Rename preset</button>
+            <button type="button" class="btn" id="deletePresetBtn" disabled>Delete preset</button>
+          </div>
+          <p class="status-msg preset-status" id="presetStatus" role="status" aria-live="polite"></p>
+        </section>
       </form>
 
       <aside class="results-panel">
@@ -917,6 +950,7 @@
     </main>
   </div>
 
+  <script src="presets.js"></script>
   <script>
     (function () {
       const BIKE_FRONT_SPLIT = {
@@ -981,8 +1015,22 @@
       const rearWidthField = document.getElementById("rearWidthField");
       const frontWidthLabel = document.getElementById("frontWidthLabel");
       const toolbarStatus = document.getElementById("toolbarStatus");
+      const presetNameInput = document.getElementById("presetName");
+      const presetSelect = document.getElementById("presetSelect");
+      const savePresetButton = document.getElementById("savePresetBtn");
+      const loadPresetButton = document.getElementById("loadPresetBtn");
+      const renamePresetButton = document.getElementById("renamePresetBtn");
+      const deletePresetButton = document.getElementById("deletePresetBtn");
+      const presetStatus = document.getElementById("presetStatus");
+      const presetNameError = document.getElementById("err-presetName");
 
       const resultAnnouncement = document.getElementById("resultAnnouncement");
+
+      const STORAGE_MESSAGES = {
+        saved: "Browser storage is unavailable. The preset was not saved.",
+        renamed: "Browser storage is unavailable. The preset was not renamed.",
+        deleted: "Browser storage is unavailable. The preset was not deleted."
+      };
 
       function field(key) {
         return form.elements.namedItem(key);
@@ -994,6 +1042,7 @@
       ];
 
       let lastResultText = "";
+      let presetStore;
 
       const THEME_KEY = "theme";
       const THEME_VALUES = ["system", "light", "dark"];
@@ -1051,6 +1100,32 @@
         }
       }
 
+      function inputsAreValid() {
+        const complete = REQUIRED_FIELDS.every(function (item) {
+          if (item.key === "tireWidthRear" && sameTireWidth.checked) return true;
+          const el = field(item.key);
+          return el && el.value.trim() !== "";
+        });
+        if (!complete) return false;
+
+        const numbersOk = Object.keys(NUMBER_RULES).every(function (key) {
+          if (key === "tireWidthRear" && sameTireWidth.checked) return true;
+          const raw = field(key).value.trim();
+          if (raw === "") return key === "rimInternalWidth";
+          const parsed = parseFloat(raw);
+          return Number.isFinite(parsed) && parsed >= NUMBER_RULES[key].min && parsed <= NUMBER_RULES[key].max;
+        });
+        if (!numbersOk) return false;
+
+        return ALL_KEYS.every(function (key) {
+          const el = field(key);
+          if (!el || el.tagName !== "SELECT" || el.value === "") return true;
+          return Array.prototype.some.call(el.options, function (option) {
+            return option.value === el.value;
+          });
+        });
+      }
+
       function updateCalculateState() {
         const incomplete = REQUIRED_FIELDS.some(function (item) {
           if (item.key === "tireWidthRear" && sameTireWidth.checked) return false;
@@ -1058,6 +1133,7 @@
           return !el || el.value.trim() === "";
         });
         calculateButton.disabled = incomplete;
+        savePresetButton.disabled = incomplete || !inputsAreValid();
       }
 
       function syncTireWidthUi() {
@@ -1397,6 +1473,107 @@
         }, 2500);
       }
 
+      function showPresetStatus(msg) {
+        presetStatus.textContent = msg;
+        window.setTimeout(function () {
+          if (presetStatus.textContent === msg) {
+            presetStatus.textContent = "";
+          }
+        }, 3000);
+      }
+
+      function setPresetNameError(msg) {
+        presetNameError.textContent = msg;
+        if (msg) {
+          presetNameInput.classList.add("invalid");
+          presetNameInput.setAttribute("aria-invalid", "true");
+        } else {
+          presetNameInput.classList.remove("invalid");
+          presetNameInput.removeAttribute("aria-invalid");
+        }
+      }
+
+      function findSelectedPreset() {
+        return PresetLogic.findPreset(presetStore.presets, presetSelect.value);
+      }
+
+      function persistPresetStore(result) {
+        const written = PresetLogic.writePresetStore(result.store);
+        if (!written.ok) {
+          showPresetStatus(STORAGE_MESSAGES[result.outcome]);
+          return false;
+        }
+        presetStore = result.store;
+        return true;
+      }
+
+      function syncPresetActions() {
+        const hasSelection = presetSelect.value !== "";
+        loadPresetButton.disabled = !hasSelection;
+        renamePresetButton.disabled = !hasSelection;
+        deletePresetButton.disabled = !hasSelection;
+      }
+
+      function refreshPresetList(selectedName) {
+        const presets = presetStore.presets;
+        const previous = selectedName !== undefined ? selectedName : presetSelect.value;
+
+        presetSelect.textContent = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = presets.length === 0 ? "No saved presets yet" : "Select a preset...";
+        presetSelect.appendChild(placeholder);
+
+        presets.forEach(function (preset) {
+          const option = document.createElement("option");
+          option.value = preset.name;
+          option.textContent = preset.name;
+          presetSelect.appendChild(option);
+        });
+
+        const names = presets.map(function (preset) { return preset.name; });
+        presetSelect.value = names.indexOf(previous) !== -1 ? previous : "";
+        presetSelect.disabled = presets.length === 0;
+        syncPresetActions();
+      }
+
+      function clearFieldErrors() {
+        FIELD_ORDER.forEach(function (key) {
+          const el = field(key);
+          if (el) {
+            el.classList.remove("invalid");
+            el.removeAttribute("aria-invalid");
+          }
+        });
+        document.querySelectorAll(".field-error").forEach(function (el) {
+          el.textContent = "";
+        });
+      }
+
+      function readPresetValues() {
+        const values = {};
+        ALL_KEYS.forEach(function (key) {
+          const el = field(key);
+          values[key] = el ? el.value.trim() : "";
+        });
+        return values;
+      }
+
+      function applyPreset(preset) {
+        ALL_KEYS.forEach(function (key) {
+          const el = field(key);
+          if (el && typeof preset.values[key] === "string") {
+            el.value = preset.values[key];
+          }
+        });
+        sameTireWidth.checked = preset.sameTireWidth === true;
+        presetNameInput.value = preset.name;
+        setPresetNameError("");
+        clearFieldErrors();
+        syncTireWidthUi();
+        render();
+      }
+
       function focusFirstInvalid() {
         const first = FIELD_ORDER.find(function (key) {
           const el = field(key);
@@ -1460,13 +1637,9 @@
           window.history.replaceState({}, "", window.location.pathname);
         }
         toolbarStatus.textContent = "";
-        FIELD_ORDER.forEach(function (key) {
-          const el = field(key);
-          if (el) el.removeAttribute("aria-invalid");
-        });
-        document.querySelectorAll(".field-error").forEach(function (el) {
-          el.textContent = "";
-        });
+        setPresetNameError("");
+        clearFieldErrors();
+        refreshPresetList();
         syncTireWidthUi();
         render();
       }
@@ -1512,6 +1685,107 @@
       });
       resetButton.addEventListener("click", clearAll);
 
+      presetNameInput.addEventListener("input", function () {
+        setPresetNameError("");
+      });
+
+      presetSelect.addEventListener("change", function () {
+        const preset = findSelectedPreset();
+        presetNameInput.value = preset ? preset.name : "";
+        setPresetNameError("");
+        syncPresetActions();
+      });
+
+      savePresetButton.addEventListener("click", function () {
+        const name = presetNameInput.value.trim();
+        if (name === "") {
+          setPresetNameError("Enter a name for this preset.");
+          presetNameInput.focus();
+          return;
+        }
+        const lengthError = PresetLogic.nameError(name);
+        if (lengthError) {
+          setPresetNameError(lengthError);
+          presetNameInput.focus();
+          return;
+        }
+        if (!inputsAreValid()) {
+          showPresetStatus("Fix the invalid inputs before saving.");
+          render();
+          focusFirstInvalid();
+          return;
+        }
+        setPresetNameError("");
+
+        const existing = PresetLogic.findPreset(presetStore.presets, name);
+        if (existing && !window.confirm('A preset named "' + name + '" already exists. Overwrite it?')) {
+          return;
+        }
+
+        const result = PresetLogic.savePreset(presetStore, {
+          name: name,
+          values: readPresetValues(),
+          sameTireWidth: sameTireWidth.checked
+        });
+        if (!persistPresetStore(result)) return;
+        refreshPresetList(name);
+        showPresetStatus('Preset "' + name + '" saved.');
+      });
+
+      loadPresetButton.addEventListener("click", function () {
+        const preset = findSelectedPreset();
+        if (!preset) return;
+        toolbarStatus.textContent = "";
+        applyPreset(preset);
+        showPresetStatus('Preset "' + preset.name + '" loaded.');
+      });
+
+      renamePresetButton.addEventListener("click", function () {
+        const preset = findSelectedPreset();
+        if (!preset) return;
+
+        const name = presetNameInput.value.trim();
+        if (name === "") {
+          setPresetNameError("Enter a new name for this preset.");
+          presetNameInput.focus();
+          return;
+        }
+        const lengthError = PresetLogic.nameError(name);
+        if (lengthError) {
+          setPresetNameError(lengthError);
+          presetNameInput.focus();
+          return;
+        }
+        setPresetNameError("");
+        if (name.toLowerCase() === preset.name.toLowerCase()) {
+          showPresetStatus("The name is unchanged.");
+          return;
+        }
+
+        const target = PresetLogic.findPreset(presetStore.presets, name);
+        if (target && target !== preset && !window.confirm('A preset named "' + name + '" already exists. Replace it?')) {
+          return;
+        }
+
+        const result = PresetLogic.renamePreset(presetStore, preset.name, name);
+        if (!persistPresetStore(result)) return;
+        refreshPresetList(name);
+        showPresetStatus("Preset renamed.");
+      });
+
+      deletePresetButton.addEventListener("click", function () {
+        const preset = findSelectedPreset();
+        if (!preset) return;
+        if (!window.confirm('Delete preset "' + preset.name + '"? This cannot be undone.')) return;
+
+        const result = PresetLogic.deletePreset(presetStore, preset.name);
+        if (!persistPresetStore(result)) return;
+        presetNameInput.value = "";
+        setPresetNameError("");
+        refreshPresetList();
+        showPresetStatus("Preset deleted.");
+      });
+
       copyResultButton.addEventListener("click", function () {
         if (lastResultText) {
           copyText(lastResultText, "Result copied.");
@@ -1556,6 +1830,8 @@
       initTheme();
       loadFromQuery();
       syncTireWidthUi();
+      presetStore = PresetLogic.readPresetStore();
+      refreshPresetList();
     })();
   </script>
 </body>
