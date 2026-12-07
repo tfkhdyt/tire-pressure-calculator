@@ -1,10 +1,41 @@
 {
+  "name": "tire-pressure-calculator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=22.17"
+  },
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
-    "deploy": "wrangler deploy",
-    "preview": "wrangler dev",
-    "test": "node --test"
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:build": "node scripts/check-build.mjs",
+    "deploy": "vite build && wrangler deploy"
   },
   "devDependencies": {
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/svelte": "^5.4.2",
+    "@testing-library/user-event": "^14.6.14",
+    "@vite-pwa/sveltekit": "^2.0.6",
+    "jsdom": "^31.0.1",
+    "svelte": "^5.60.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.171.0"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.88.0"
   }
 }

@@ -12,15 +12,23 @@ This calculator shows its full arithmetic, gives bounds for each wheel, and lets
 
 ## Quick start
 
-Open `index.html` in a browser. There is no install step, no build step, and no dependency to use the calculator. Install and offline features need HTTP(S) or localhost because browsers do not register service workers from `file://`. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
-
-To serve the folder over HTTP instead:
+Install the dependencies and start the development server:
 
 ```sh
-npx serve .
+pnpm install
+pnpm dev
 ```
 
-Then open the local URL that `serve` prints, usually `http://localhost:3000/`.
+Open the local URL that Vite prints, usually `http://localhost:5173/`.
+
+To check the production build:
+
+```sh
+pnpm build
+pnpm preview
+```
+
+The site is static. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
 Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
 
@@ -43,7 +51,7 @@ Optional inputs:
 
 Display choice:
 
-- **Theme**: system, light, or dark. This does not affect the estimate.
+- **Theme**: system, light, or dark. This does not affect the estimate. On the calculator page the control sits in the header on wide screens. On narrow screens it sits in the footer.
 
 For each wheel the page shows:
 
@@ -52,11 +60,11 @@ For each wheel the page shows:
 - **Minimum safe pressure**: the lowest pressure the estimate allows.
 - **Wheel load** and **Effective tire width**, shown below the estimate.
 
-See [methodology.html](./methodology.html) for every option, input range, and multiplier.
+See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for every option, input range, and multiplier.
 
 ## Presets
 
-The Presets card sits below the inputs card in the left column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
+The Presets card sits below the results card in the right column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
 
 Presets are saved in this browser's local storage under the key "presets". They are sorted by name. Saving or renaming to a name that is already in use asks before replacing the old preset, and deleting a preset asks before removing it. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
 
@@ -80,8 +88,10 @@ It gives **33 psi front** and **36 psi rear**. The range is 32 to 34 psi front a
 A share link carries the inputs so that one link reproduces the estimate:
 
 ```text
-index.html?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced&unit=psi
+https://tire-pressure.hidayat.dev/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced&unit=psi
 ```
+
+The old `.html` links still work. Cloudflare static assets sends them to the clean page path with a 307 redirect, and the query string is kept.
 
 ## How the estimate works
 
@@ -93,7 +103,7 @@ index.html?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tire
 - The range is one psi below and one psi above the recommended pressure. A gravel TPU tube gives the recommended pressure to one psi above it instead.
 - A hookless rim sets a maximum safe pressure of 72.5 psi. A higher value shows 72 psi, with a range of 71 to 72 psi.
 
-The full arithmetic, all factor tables, and the limits of the model are in [methodology.html](./methodology.html).
+The full arithmetic, all factor tables, and the limits of the model are on the [methodology page](https://tire-pressure.hidayat.dev/methodology).
 
 ## Limits
 
@@ -106,13 +116,30 @@ The full arithmetic, all factor tables, and the limits of the model are in [meth
 
 All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved presets, and uses the clipboard only when you click a copy button. Share links carry inputs and leave out the theme.
 
-Read [privacy.html](./privacy.html) for the full policy.
+The site is fully prerendered at build time. Cloudflare serves static files only.
+
+Read the [privacy policy](https://tire-pressure.hidayat.dev/privacy) for the full policy.
 
 ## Development
 
-The project is three HTML files. Each page has one stylesheet in `assets/styles/`. JavaScript lives in five classic scripts in `assets/scripts/`: `theme.js` sets the theme before the page paints, `presets.js` holds the preset rules, `calculator-logic.js` holds the arithmetic and display formatting, `calculator.js` connects the form to that logic, and `pwa.js` registers the service worker. The manifest is `manifest.webmanifest` and the icons are in `icons/`. `sw.js` precaches the published files on install and refreshes them in the background. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset rules, calculation results, formatting, the theme bootstrap, the PWA files, and that every page links to existing assets. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html). Keep `assets/scripts/calculator-logic.js` and [methodology.html](./methodology.html) in step when you change the arithmetic.
+The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. The code is JavaScript with JSDoc annotations. There is no TypeScript source and no type check step.
 
-The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0003](./docs/adr/0003-node-test-runner.md) for the test setup and [ADR 0005](./docs/adr/0005-pwa-offline-strategy.md) for the offline strategy.
+- `src/routes/` holds the three pages: the calculator at `/`, the methodology page at `/methodology`, and the privacy page at `/privacy`.
+- `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
+- `src/lib/components/` holds the calculator form, the results panel, the presets card, the shared field, and the theme control.
+- `src/lib/calculator/` holds the arithmetic, the field metadata, and the form state.
+- `src/lib/presets.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
+- `src/lib/styles/` holds `base.css` and one stylesheet per page.
+- `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install and uses stale-while-revalidate for same-origin GET requests.
+- `static/` holds the manifest, the favicon, and the icons.
+
+Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the preset store, theme resolution, share links, the form flows, and the theme control.
+
+The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the three pages, the manifest, the icons, the service worker, and every local link exist in `build/`.
+
+Edit a file and let the development server reload the page. Check changes against the worked example and the quick reference table on the methodology page. Keep `src/lib/calculator/logic.js` and the methodology page in step when you change the arithmetic.
+
+The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0006](./docs/adr/0006-sveltekit-static-site.md) for the framework, build, service worker, and test decisions. It replaces ADR 0003, ADR 0004, and ADR 0005.
 
 Use the terms in [GLOSSARY.md](./GLOSSARY.md) when you write about the domain.
 
@@ -120,18 +147,18 @@ Use the terms in [GLOSSARY.md](./GLOSSARY.md) when you write about the domain.
 
 The site runs as a Cloudflare Worker with static assets at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev). Cloudflare manages the DNS record and the certificate for that custom domain.
 
-To deploy a change, install the Wrangler dev dependency and run the deploy script:
+To deploy a change, install the dependencies and run the deploy script:
 
 ```sh
-npm install
-npm run deploy
+pnpm install
+pnpm deploy
 ```
 
-`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only the three HTML files, `assets/scripts/`, `assets/styles/`, `icons/`, `favicon.svg`, `manifest.webmanifest`, and `sw.js` are published. Run `npm run preview` to check a change locally before you deploy.
+`pnpm deploy` runs the SvelteKit build and then `wrangler deploy`. `wrangler.jsonc` holds the Worker name, compatibility date, custom domain, and the `build/` asset directory. Only the build output is uploaded.
 
 ## Contributing
 
-Issues and pull requests are welcome at [github.com/tfkhdyt/tire-pressure-calculator](https://github.com/tfkhdyt/tire-pressure-calculator). Keep `index.html` and `methodology.html` in step when you change the arithmetic.
+Issues and pull requests are welcome at [github.com/tfkhdyt/tire-pressure-calculator](https://github.com/tfkhdyt/tire-pressure-calculator). Keep `src/lib/calculator/logic.js` and the methodology page in step when you change the arithmetic.
 
 ## Credits
 

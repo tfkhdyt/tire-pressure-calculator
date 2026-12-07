@@ -1,3 +1,5 @@
+Superseded by [ADR 0006](./0006-sveltekit-static-site.md).
+
 # Page assets live in standalone files with unit tests
 
 Inline JavaScript and CSS now live in standalone files under `assets/scripts/` and `assets/styles/`. `theme.js` runs in the head of all three pages so the saved theme is applied before the page paints. `calculator-logic.js` and `presets.js` are classic scripts that attach `CalculatorLogic` and `PresetLogic` to `window`. `calculator.js` is the form glue and loads after the DOM and the other scripts. Each page links one stylesheet from `assets/styles/`. The pages use plain `script` and `link` tags, and `node --test` covers the logic files, the theme bootstrap, and the asset links through a stubbed `window` and file reads.

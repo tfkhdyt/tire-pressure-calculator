@@ -1,0 +1,94 @@
+<script>
+	import '#lib/styles/privacy.css';
+</script>
+
+<section class="card" aria-labelledby="short-heading">
+	<h2 id="short-heading">In short</h2>
+	<div class="notice info">
+		<p>
+			<strong>No personal data is collected.</strong> This calculator runs in your browser. Nothing you enter
+			is sent to a server.
+		</p>
+		<p>There are no cookies, no analytics, no trackers, and no third-party scripts on this site.</p>
+	</div>
+</section>
+
+<section class="card" id="owner" aria-labelledby="owner-heading">
+	<h2 id="owner-heading">Owner and effective date</h2>
+	<p>
+		This site is run by Taufik Hidayat. His website is <a href="https://hidayat.dev">hidayat.dev</a>.
+	</p>
+	<p>Effective date: 7 December 2026.</p>
+</section>
+
+<section class="card" id="on-device" aria-labelledby="on-device-heading">
+	<h2 id="on-device-heading">What stays on your device</h2>
+	<p>
+		Four things happen only in your browser. None of them sends information to the site owner or to anyone
+		else.
+	</p>
+
+	<h3>Theme choice</h3>
+	<p>
+		The calculator has a Theme selector with System, Light, and Dark. Your choice is saved in your browser
+		local storage under the key "theme". Each page reads it when it loads, so the pages keep the same look.
+		The value stays on your device. To remove it, clear site data in your browser.
+	</p>
+
+	<h3>Presets</h3>
+	<p>
+		The calculator has a Presets section. When you save a preset, the inputs are saved in your browser
+		local storage under the key "presets". The preset does not include the calculated result or the theme.
+		You can load, rename, or delete a preset in the calculator, or remove all presets by clearing site
+		data in your browser. Presets are not sent anywhere and cannot move to another device in this version.
+	</p>
+
+	<h3>Inputs in a share link</h3>
+	<p>
+		Clicking Copy Share Link puts your calculator inputs into the page address. Anyone who receives that
+		link can read those inputs and see the result. The site does not store the link or collect the inputs.
+		Click Clear All on the calculator to remove the inputs from the address bar.
+	</p>
+
+	<h3>Clipboard</h3>
+	<p>
+		Clicking Copy Result or Copy Share Link writes text to your clipboard. This happens only when you
+		click. The site does not read your clipboard.
+	</p>
+</section>
+
+<section class="card" id="not-collected" aria-labelledby="not-collected-heading">
+	<h2 id="not-collected-heading">What this site does not do</h2>
+	<ul>
+		<li>No account or sign in is needed.</li>
+		<li>No form is sent anywhere. The calculator form only recalculates the result on your device.</li>
+		<li>No cookies are set or read.</li>
+		<li>No analytics, trackers, or third-party scripts run on these pages.</li>
+		<li>No name, email address, or other contact detail is collected.</li>
+		<li>No data is sold or shared with other parties.</li>
+	</ul>
+	<p>
+		Because nothing is sent to us, there is no data on our systems to access, correct, export, or delete.
+		You can delete a preset in the calculator at any time. You can also clear site data in your browser to
+		remove all presets and the theme value, as described above.
+	</p>
+</section>
+
+<section class="card" id="changes" aria-labelledby="changes-heading">
+	<h2 id="changes-heading">Changes to this policy</h2>
+	<p>
+		If this site starts collecting data, this page will be updated and the effective date above will
+		change.
+	</p>
+</section>
+
+<section class="card" id="contact" aria-labelledby="contact-heading">
+	<h2 id="contact-heading">Contact</h2>
+	<p>Questions about this policy can be sent through any of these channels:</p>
+	<ul>
+		<li>Email: <a href="mailto:taufik@hidayat.dev">taufik@hidayat.dev</a></li>
+		<li>Threads: <a href="https://www.threads.com/@hidayat.dev_">@hidayat.dev_</a></li>
+		<li>Instagram: <a href="https://www.instagram.com/hidayat.dev_/">@hidayat.dev_</a></li>
+	</ul>
+	<p><a class="back-link" href="/">Back to the calculator</a></p>
+</section>

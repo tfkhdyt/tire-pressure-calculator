@@ -1,0 +1,46 @@
+header {
+	align-items: flex-end;
+}
+
+@media (min-width: 421px) {
+	.header-text {
+		min-height: 72px;
+	}
+}
+
+h2 {
+	margin: 0 0 12px;
+	font-size: 1.15rem;
+}
+
+h3 {
+	margin: 18px 0 6px;
+	font-size: 1rem;
+	color: var(--accent-dark);
+}
+
+p {
+	margin: 0 0 10px;
+}
+
+p:last-child {
+	margin-bottom: 0;
+}
+
+a {
+	color: var(--accent-dark);
+	text-underline-offset: 3px;
+}
+
+ul {
+	margin: 0 0 10px;
+	padding-left: 22px;
+}
+
+li + li {
+	margin-top: 4px;
+}
+
+.notice {
+	margin: 12px 0;
+}

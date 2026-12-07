@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" type="application/manifest+json" />
+		<meta name="theme-color" id="theme-color" content="#f4f6f4" />
+		<script>
+			(function () {
+				var preference = 'system';
+				try {
+					var saved = localStorage.getItem('theme');
+					if (saved === 'system' || saved === 'light' || saved === 'dark') {
+						preference = saved;
+					}
+				} catch (error) {
+					preference = 'system';
+				}
+				var useDark =
+					preference === 'dark' ||
+					(preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.setAttribute('data-theme', useDark ? 'dark' : 'light');
+				var themeColor = document.getElementById('theme-color');
+				if (themeColor) {
+					themeColor.setAttribute('content', useDark ? '#101512' : '#f4f6f4');
+				}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

@@ -84,18 +84,14 @@ _Avoid_: Day mode, light mode
 The color scheme with dark surfaces and light text.
 _Avoid_: Night mode, dark mode
 
-**Mobile navigation drawer**:
-A panel that slides over the page on narrow viewports. It holds the **Navigation links** and the **Theme control** for riders who cannot use the desktop header.
-_Avoid_: Sidebar, hamburger menu, mobile menu
-
-**Navigation toggle**:
-The button that opens the **Mobile navigation drawer** on narrow viewports.
-_Avoid_: Hamburger button, hamburger menu, menu icon
-
 **Navigation link**:
 A link that takes the rider to another page of the calculator site.
 _Avoid_: Menu item, nav item
 
 **Theme control**:
-The input that sets the **Theme** preference to the **System theme**, the **Light theme**, or the **Dark theme**.
+The input that sets the **Theme** preference to the **System theme**, the **Light theme**, or the **Dark theme**. On the calculator page it sits in the header on wide screens. On narrow screens it sits in the footer.
 _Avoid_: Theme switcher, appearance picker
+
+**Share link**:
+A page address that holds the calculator inputs in its query string, so that opening it fills the form and reproduces the **Recommended pressure**.
+_Avoid_: Permalink, saved link, URL preset

@@ -1,3 +1,5 @@
+Superseded by [ADR 0006](./0006-sveltekit-static-site.md).
+
 # Offline PWA support uses a hand written service worker with stale while revalidate
 
 The site has no build step, so a generated service worker is not available. `sw.js` keeps a hand maintained list of every published file, precaches it on install, and uses stale while revalidate for same origin GET requests. This gives full offline use from the first visit and lets content changes reach users on the next navigation without a version bump. `pwa.js` skips registration under `file:` so the documented quick start still runs the calculator without a server.
