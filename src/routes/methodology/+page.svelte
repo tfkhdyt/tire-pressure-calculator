@@ -336,9 +336,9 @@ target   = pre tube x tube factor</code></pre>
 		The floor uses the pressure before the tube multiplier. This keeps the floor tied to load and width
 		rather than to the tube choice.
 	</p>
-	<pre><code>floor factor        = 0.84 for tubeless, 0.935 otherwise
+	<pre><code>floor factor          = 0.84 for tubeless, 0.935 otherwise
 minimum safe pressure = round(pre tube x floor factor)
-target               = max(minimum safe pressure, round(target))</code></pre>
+target                = max(minimum safe pressure, round(target))</code></pre>
 	<p>
 		At the baseline the pre tube values are 35.99 psi front and 39.63 psi rear. The floors are 30 psi and
 		33 psi. Both targets stay above their floors.

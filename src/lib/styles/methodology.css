@@ -69,6 +69,12 @@ td {
 	border-bottom: 1px solid var(--surface-alt);
 }
 
+th:first-child,
+td:first-child {
+	width: 1%;
+	white-space: nowrap;
+}
+
 th {
 	background: var(--surface-alt);
 	font-weight: 700;
@@ -91,11 +97,15 @@ code {
 	overflow-wrap: anywhere;
 }
 
+pre code {
+	padding-left: 0;
+}
+
 pre {
 	background: var(--surface-alt);
 	border: 1px solid var(--border);
 	border-radius: 8px;
-	padding: 10px 12px;
+	padding: 10px 12px 10px 8px;
 	margin: 0 0 12px;
 	overflow-x: auto;
 	line-height: 1.6;
