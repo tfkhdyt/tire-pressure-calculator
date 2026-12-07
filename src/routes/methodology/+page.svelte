@@ -9,6 +9,7 @@
 		<li><a href="#inputs">How each input changes the result</a></li>
 		<li><a href="#algorithm">The algorithm</a></li>
 		<li><a href="#example">Worked example</a></li>
+		<li><a href="#share">Share a setup</a></li>
 		<li><a href="#limits">Limits of this model</a></li>
 		<li><a href="#sources">Sources for the comparison</a></li>
 	</ul>
@@ -107,7 +108,7 @@
 		<li>
 			<span class="term">Nothing stands between you and the number.</span> This is one progressive web
 			app. It installs to your device and works offline. No account or product catalog is needed. A
-			Share code carries every input, so one link reproduces the exact result.
+			<a href="#share">Share code</a> carries every input, so one link reproduces the exact result.
 		</li>
 	</ul>
 
@@ -389,6 +390,138 @@ target                = max(minimum safe pressure, round(target))</code></pre>
 			</tbody>
 		</table>
 	</div>
+</section>
+
+<section class="card" id="share" aria-labelledby="share-heading">
+	<h2 id="share-heading">Share a setup</h2>
+	<p>
+		A <span class="term">Share code</span> holds one <span class="term">Saved setup</span>. The code
+		carries the setup name, the inputs, and the same width choice. A <span class="term">Share link</span>
+		puts the code in the page address as <code>?s=</code>. Another rider can open it on another device.
+		The code does not need an account or a server.
+	</p>
+
+	<h3>Create a Share code</h3>
+	<ol>
+		<li>Open the <a href="/">calculator</a> and fill the form.</li>
+		<li>In the Saved setups card, choose <strong>Save</strong> and name the setup.</li>
+		<li>Select the saved setup and choose <strong>Share</strong>.</li>
+		<li>Copy the code or the link from the dialog.</li>
+	</ol>
+
+	<h3>Open a Share code</h3>
+	<p>
+		Open the Share link, or open the Saved setups card and paste the code or the link into
+		<strong>Load from Share code</strong>. The form fills, and the estimate appears. The card also offers
+		<strong>Add to saved setups</strong>.
+	</p>
+	<p>
+		The code is a snapshot. It does not expire, and it does not change when the saved setup changes. An
+		edit to the setup makes a new code.
+	</p>
+
+	<h3>What the code holds</h3>
+	<p>
+		The code is a compact binary payload, not a JSON object. The bytes are packed in this order:
+	</p>
+	<div class="table-wrap">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Part</th>
+					<th scope="col">Size</th>
+					<th scope="col">Value</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr><th scope="row">Version</th><td>1 byte</td><td>1</td></tr>
+				<tr>
+					<th scope="row">Flags</th>
+					<td>1 byte</td>
+					<td>Bit 0: same width. Bit 1: rim width present.</td>
+				</tr>
+				<tr><th scope="row">Name length</th><td>1 byte</td><td>UTF-8 byte count</td></tr>
+				<tr><th scope="row">Name</th><td>Variable</td><td>UTF-8</td></tr>
+				<tr><th scope="row">Total weight</th><td>2 bytes</td><td>(kg - 35) x 100</td></tr>
+				<tr><th scope="row">Bicycle type</th><td>1 byte</td><td>Option index</td></tr>
+				<tr><th scope="row">Wheel size</th><td>1 byte</td><td>Option index</td></tr>
+				<tr><th scope="row">Tube system</th><td>1 byte</td><td>Option index</td></tr>
+				<tr><th scope="row">Surface</th><td>1 byte</td><td>Option index</td></tr>
+				<tr><th scope="row">Priority</th><td>1 byte</td><td>Option index</td></tr>
+				<tr><th scope="row">Front tire width</th><td>2 bytes</td><td>(mm - 23) x 100</td></tr>
+				<tr>
+					<th scope="row">Rear tire width</th>
+					<td>2 bytes, optional</td>
+					<td>(mm - 23) x 100. Omitted when the same width flag is on.</td>
+				</tr>
+				<tr>
+					<th scope="row">Rim internal width</th>
+					<td>2 bytes, optional</td>
+					<td>(mm - 13) x 100. Omitted when the input is blank.</td>
+				</tr>
+				<tr>
+					<th scope="row">Checksum</th>
+					<td>2 bytes</td>
+					<td>CRC-16 CCITT-FALSE over the bytes above</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<p>
+		The 16-bit numbers are little-endian. Numeric values use two decimals, so every form step is exact.
+		A value with more decimals is rounded to two.
+	</p>
+
+	<h3>How the code is encoded</h3>
+	<p>
+		The payload is encoded with Crockford base32. The alphabet leaves out I, L, O, and U to avoid
+		confusion. The display groups the code in four characters with hyphens. The link uses the same code
+		without hyphens. The decoder ignores case, hyphens, and whitespace. It also treats I and L as 1, and
+		O as 0.
+	</p>
+	<p>The worked example setup produces this code:</p>
+	<pre><code>041G-WNVF-E9NP-AS10-CNW6-2VBG-DHJT-03R0-001G-20D4-0T20-6CNZ</code></pre>
+	<p>The same code in a link:</p>
+	<pre><code>https://tire-pressure.hidayat.dev/?s=041GWNVFE9NPAS10CNW62VBGDHJT03R0001G20D40T206CNZ</code></pre>
+	<p>
+		A typical code is about 50 to 60 characters with hyphens, or about 48 without. A long setup name
+		makes a longer code.
+	</p>
+
+	<h3>How the code is checked</h3>
+	<ol>
+		<li>The input must be 512 characters or fewer after hyphens and whitespace are removed.</li>
+		<li>The input must use only Crockford base32 characters, including the aliases I, L, and O.</li>
+		<li>The version byte must be 1.</li>
+		<li>The flag byte must use only bits 0 and 1.</li>
+		<li>The name must be 1 to 60 characters, valid UTF-8, and free of control characters.</li>
+		<li>The byte length must match the optional fields.</li>
+		<li>The CRC-16 must match the payload.</li>
+		<li>Every option index and numeric value must be in the published range.</li>
+	</ol>
+	<p>
+		A code that fails any check is rejected as a whole. The form is not changed, and the page shows an
+		error.
+	</p>
+
+	<h3>What the code does not hold</h3>
+	<p>
+		The code does not hold the Recommended pressure, the Range, the Minimum safe pressure, or the Theme.
+		The receiver recomputes the estimate from the inputs. The theme stays on each device.
+	</p>
+
+	<h3>Limits of a Share code</h3>
+	<ul>
+		<li>
+			The code is a snapshot. It does not expire and cannot be revoked. An edit to the setup makes a
+			new code.
+		</li>
+		<li>The code is not secret. Anyone with it can read the setup.</li>
+		<li>Treat the code as untrusted input. The decoder checks every field.</li>
+		<li>
+			Old input query links are not read. They open an empty form. Use a Share code link.
+		</li>
+	</ul>
 </section>
 
 <section class="card" id="limits" aria-labelledby="limits-heading">
