@@ -12,7 +12,7 @@ This calculator shows its full arithmetic, gives bounds for each wheel, and lets
 
 ## Quick start
 
-Open `index.html` in a browser. There is no install step, no build step, and no dependency.
+Open `index.html` in a browser. There is no install step, no build step, and no dependency to use the calculator. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
 To serve the folder over HTTP instead:
 
@@ -102,11 +102,24 @@ Read [privacy.html](./privacy.html) for the full policy.
 
 ## Development
 
-The project is three HTML files with inline CSS and JavaScript. There is no dependency, build step, package manifest, or automated test. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html).
+The project is three HTML files with inline CSS and JavaScript. The calculator itself has no dependency, build step, or automated test. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html).
 
 The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md).
 
 Use the terms in [GLOSSARY.md](./GLOSSARY.md) when you write about the domain.
+
+## Deployment
+
+The site runs as a Cloudflare Worker with static assets at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev). Cloudflare manages the DNS record and the certificate for that custom domain.
+
+To deploy a change, install the Wrangler dev dependency and run the deploy script:
+
+```sh
+npm install
+npm run deploy
+```
+
+`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only `index.html`, `methodology.html`, `privacy.html`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
 
 ## Contributing
 

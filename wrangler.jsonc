@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tire-pressure-calculator",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "."
+  },
+  "routes": [
+    {
+      "pattern": "tire-pressure.hidayat.dev",
+      "custom_domain": true
+    }
+  ]
+}
