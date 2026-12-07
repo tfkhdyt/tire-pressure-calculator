@@ -121,6 +121,20 @@
       }
     }
 
+    .header-nav {
+      flex: 0 0 100%;
+    }
+
+    .header-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent-dark);
+      font-size: 1rem;
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+
     h1 {
       margin: 0 0 6px;
       font-size: 1.35rem;
@@ -664,6 +678,9 @@
           <option value="dark">Dark</option>
         </select>
       </div>
+      <nav class="header-nav" aria-label="Page links">
+        <a href="methodology.html">How and why this calculator works</a>
+      </nav>
     </header>
 
     <main id="main-content">
@@ -1250,8 +1267,8 @@
           effWidthFront: effWidthFront.toFixed(1),
           effWidthRear: effWidthRear.toFixed(1),
           rimEstimated,
-          staticFrontLoad: (p.totalWeight * staticFrontShare).toFixed(1),
-          staticRearLoad: (p.totalWeight * (1 - staticFrontShare)).toFixed(1),
+          frontLoad: frontLoadEff.toFixed(1),
+          rearLoad: rearLoadEff.toFixed(1),
           hooklessCapped
         };
       }
@@ -1318,7 +1335,7 @@
 
         const widthNote = r.rimEstimated ? " (estimated from tire width)" : "";
         document.getElementById("metaGrid").innerHTML =
-          '<div class="meta-item"><strong>Wheel load</strong><span>Front ' + r.staticFrontLoad + ' kg / Rear ' + r.staticRearLoad + ' kg</span></div>' +
+          '<div class="meta-item"><strong>Wheel load</strong><span>Front ' + r.frontLoad + ' kg / Rear ' + r.rearLoad + ' kg</span></div>' +
           '<div class="meta-item"><strong>Effective tire width</strong><span>Front ' + r.effWidthFront + ' mm / Rear ' + r.effWidthRear + ' mm' + widthNote + '</span></div>';
 
         const alerts = [];

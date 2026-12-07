@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Why use this tire pressure calculator, how each input changes the result, and the exact formula behind the estimate.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='26' fill='none' stroke='%231f6f4a' stroke-width='8'/><circle cx='32' cy='32' r='6' fill='%231f6f4a'/></svg>">
+  <title>How and why this calculator works</title>
+  <script>
+    (function () {
+      var preference = "system";
+      try {
+        var saved = window.localStorage.getItem("theme");
+        if (saved === "system" || saved === "light" || saved === "dark") {
+          preference = saved;
+        }
+      } catch (error) {
+        preference = "system";
+      }
+      var useDark = preference === "dark" ||
+        (preference === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", useDark ? "dark" : "light");
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f4;
+      --surface: #ffffff;
+      --surface-alt: #eef2ee;
+      --border: #767e77;
+      --text: #1b241d;
+      --muted: #526055;
+      --accent: #1f6f4a;
+      --accent-dark: #155135;
+      --accent-soft: #e3f1ea;
+      --warn-bg: #fff7e6;
+      --warn-border: #e5b85c;
+      --warn-text: #6e4b08;
+      --danger-bg: #fdecec;
+      --danger-border: #df8282;
+      --danger-text: #7b1f1f;
+      --radius: 10px;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #101512;
+      --surface: #1a211c;
+      --surface-alt: #232c26;
+      --border: #829487;
+      --text: #eef3ef;
+      --muted: #b3c2b7;
+      --accent: #4fc08d;
+      --accent-dark: #7fd3a6;
+      --accent-soft: #203a2c;
+      --warn-bg: #3b2f12;
+      --warn-border: #c99a3a;
+      --warn-text: #f0d08a;
+      --danger-bg: #3d1f1f;
+      --danger-border: #d47878;
+      --danger-text: #f4b4b4;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px 32px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .header-text {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .header-nav {
+      flex: 0 0 100%;
+    }
+
+    .header-nav a,
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent-dark);
+      font-size: 1rem;
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      line-height: 1.2;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+    }
+
+    h3 {
+      margin: 18px 0 6px;
+      font-size: 1rem;
+      color: var(--accent-dark);
+    }
+
+    p {
+      margin: 0 0 10px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    a {
+      color: var(--accent-dark);
+      text-underline-offset: 3px;
+    }
+
+    ul,
+    ol {
+      margin: 0 0 10px;
+      padding-left: 22px;
+    }
+
+    li + li {
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      border-bottom: 1px solid var(--surface-alt);
+      padding-bottom: 8px;
+    }
+
+    .notice {
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 1rem;
+      border: 1px solid transparent;
+      overflow-wrap: anywhere;
+    }
+
+    .notice.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .notice.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .notice.info {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .notice p {
+      margin: 0;
+    }
+
+    .notice p + p,
+    .notice p + ul {
+      margin-top: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 1rem;
+      background: var(--surface);
+    }
+
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--surface-alt);
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    code,
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+    }
+
+    code {
+      background: var(--surface-alt);
+      border-radius: 4px;
+      padding: 1px 4px;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 0 0 12px;
+      overflow-x: auto;
+      line-height: 1.6;
+    }
+
+    .term {
+      font-weight: 700;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      z-index: 50;
+    }
+
+    .skip-link:focus {
+      left: 12px;
+      top: 12px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (min-width: 561px) {
+      .container {
+        padding: 20px 16px 48px;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+      }
+
+      .card {
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+
+      code,
+      pre {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="container">
+    <header>
+      <div class="header-text">
+        <h1>How and why this calculator works</h1>
+        <p class="subtitle">A transparent method for cold tire pressure, shown in full.</p>
+      </div>
+      <nav class="header-nav" aria-label="Page links">
+        <a href="index.html">Back to the calculator</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <section class="card" aria-labelledby="contents-heading">
+        <h2 id="contents-heading">On this page</h2>
+        <ul>
+          <li><a href="#why">Why use this calculator</a></li>
+          <li><a href="#inputs">How each input changes the result</a></li>
+          <li><a href="#algorithm">The algorithm</a></li>
+          <li><a href="#example">Worked example</a></li>
+          <li><a href="#limits">Limits of this model</a></li>
+          <li><a href="#sources">Sources for the comparison</a></li>
+        </ul>
+      </section>
+
+      <section class="card" id="why" aria-labelledby="why-heading">
+        <h2 id="why-heading">Why use this calculator</h2>
+        <p>Popular calculators give good starting pressures. They answer different questions. SILCA solves for the pressure where surface impedance starts to slow the bike down. Wolf Tooth looks for the lowest pressure that still suits the terrain and equipment. SRAM and Zipp give a starting point for a chosen ride type and rim. This calculator shows its full arithmetic, gives safety bounds for each wheel, and lets you state your goal.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Calculator</th>
+                <th scope="col">Question it answers</th>
+                <th scope="col">Main inputs it asks for</th>
+                <th scope="col">What its pages explain</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">This calculator</th>
+                <td>What cold pressure fits the load, tire volume, surface, and your stated goal?</td>
+                <td>Total weight, bicycle type, wheel size, rim internal width, front and rear tire width, tube system, surface, and priority.</td>
+                <td>Every coefficient, exponent, multiplier, and the calibration point. All of it is on this page.</td>
+              </tr>
+              <tr>
+                <th scope="row">SILCA Pro</th>
+                <td>How high can we inflate before surface impedance takes over and rolling resistance rises again?</td>
+                <td>System weight, riding surface, tire size, and bike type.</td>
+                <td>The reasoning behind the breakpoint idea and links to its rolling resistance field tests.</td>
+              </tr>
+              <tr>
+                <th scope="row">Wolf Tooth</th>
+                <td>What is the lowest pressure consistent with terrain, riding style, and equipment?</td>
+                <td>Weight, tire setup, casing type, riding conditions, inflation and riding temperature, wheel size, and measured or sidewall tire width for each wheel.</td>
+                <td>Its low pressure philosophy and a description of each setting, including temperature compensation.</td>
+              </tr>
+              <tr>
+                <th scope="row">SRAM or Zipp AXS</th>
+                <td>What starting pressure fits this ride type, tire, casing, wheel diameter, and rim?</td>
+                <td>Ride type, dry or wet surface, system weight, front and rear tire width, tire casing, wheel diameter, rim type, and inner rim width.</td>
+                <td>How to find each input. The calculator runs in the AXS app or on the web.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>What this gives you</h3>
+        <ul>
+          <li><span class="term">You can audit the number.</span> The formula, the calibration point, and every multiplier are written below. You can repeat the arithmetic yourself before you trust the result.</li>
+          <li><span class="term">You get bounds, not a bare number.</span> Each wheel gets a recommended pressure, a range, and a minimum safe pressure. A hookless rim has a hard cap.</li>
+          <li><span class="term">You state the goal.</span> Priority is an input with published factors. SILCA optimizes for the impedance breakpoint. Wolf Tooth aims for the lowest workable pressure. SRAM gives a starting point for the ride type you pick.</li>
+          <li><span class="term">The tube system changes the result here.</span> SILCA states that tire style does not change its breakpoint pressure. Here the tube system changes the multiplier, the floor, and the range.</li>
+          <li><span class="term">Both wheels are separate.</span> Front and rear use their own load and their own tire width.</li>
+          <li><span class="term">Nothing stands between you and the number.</span> This is one static page. No account, app, or product catalog is needed. A share link carries every input, so one link reproduces the exact result.</li>
+        </ul>
+
+        <h3>When another tool fits better</h3>
+        <p>Pick a different calculator if you need temperature compensation, brand or casing specific tables, or a breakpoint derived from rolling resistance tests. This calculator does not model temperature, casing stiffness, or rolling resistance, and it has no brand specific tables.</p>
+      </section>
+
+      <section class="card" id="inputs" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading">How each input changes the result</h2>
+        <p>All examples below start from one setup. That setup is 75 kg total weight, a gravel or endurance road bicycle, a 700c or 622 mm wheel, a 22 mm internal rim width, a 40 mm tire on both wheels, tubeless on a hooked rim, asphalt with cracks and small holes, and balanced priority. It gives <strong>33 psi front</strong> and <strong>36 psi rear</strong>. The range is 32 to 34 psi front and 35 to 37 psi rear. The minimum safe pressure is 30 psi front and 33 psi rear.</p>
+        <p>Each change below alters one input and leaves the rest at this setup. These words follow the project glossary. A <span class="term">wheel load</span> is the share of total weight on one wheel. An <span class="term">effective tire width</span> is the tire width after the rim width is taken into account.</p>
+
+        <h3>Total weight</h3>
+        <p>This is rider, bicycle, water, and bags. It is given in kg from 35 to 160. More weight raises both pressures. Load enters the base formula with an exponent of 0.80. Going from 75 kg to 85 kg raises the front from 33 to 36 psi and the rear from 36 to 40 psi. A heavier system needs more internal pressure to keep the tire from deforming too far.</p>
+
+        <h3>Bicycle type</h3>
+        <p>This sets the <span class="term">wheel load</span> split. Choose gravel or endurance road, race or aero road, upright flat bar, or folding. Upright and folding bicycles carry more weight on the rear. Aero road carries more on the front than gravel. The calculator moves each share halfway toward an even split before it uses it. From the baseline, switching to an upright flat bar bicycle lowers the front from 33 to 31 psi and raises the rear from 36 to 38 psi.</p>
+
+        <h3>Wheel size</h3>
+        <p>This is the bead seat diameter in mm. Options run from 622 mm, which is 700c or 29 in, down to 349 mm, which is 16 in. Smaller wheels raise pressure. The exponent is 0.22, so the effect is small. Going from 622 mm to 584 mm keeps the front at 33 psi and raises the rear from 36 to 37 psi after rounding. A smaller wheel has a shorter contact patch, so it needs slightly more pressure for the same load.</p>
+
+        <h3>Rim internal width</h3>
+        <p>This is the distance between the rim walls in mm, from 13 to 35. It is optional. A wider rim spreads the casing and adds air volume, so pressure falls. Going from 22 mm to 28 mm lowers the front from 33 to 30 psi and the rear from 36 to 33 psi. Leave it blank and the calculator estimates it as tire width times 0.55, held between 15 and 32 mm. At a 40 mm tire the estimate is 22 mm, which matches the baseline.</p>
+
+        <h3>Tire width</h3>
+        <p>This is the nominal width in mm, from 23 to 65. It has the strongest effect. The exponent on <span class="term">effective tire width</span> is negative 1.58. Going from 40 mm to 44 mm lowers the front from 33 to 29 psi and the rear from 36 to 32 psi. Going from 40 mm to 28 mm raises the front to 50 psi and the rear to 55 psi. A wider tire holds more air and supports the load at a lower pressure. Set a different rear width by clearing the same width checkbox.</p>
+
+        <h3>Tube system</h3>
+        <p>This is the inner tube or tubeless setup inside the tire. The options are butyl, gravel TPU, ultralight TPU, tubeless on a hooked rim, and tubeless on a hookless rim. Tubeless and hookless multiply the base by 0.91. Butyl and ultralight TPU multiply by 1.00. Gravel TPU multiplies by 0.97. Switching from tubeless to butyl raises the front from 33 to 36 psi and the rear from 36 to 40 psi. Tubeless removes the pinch flat risk, so the tire can work at lower pressure. Gravel TPU gives a one sided range from the target to one psi above it. A hookless rim caps the target at 72 psi.</p>
+
+        <h3>Road surface</h3>
+        <p>This is the condition the bicycle runs on. Asphalt with cracks and small holes multiplies by 1.00. Smooth asphalt multiplies by 1.06. Broken asphalt with deep sharp holes multiplies by 1.08. Rough gravel or dirt multiplies by 0.94. Rough gravel lowers the front from 33 to 31 psi and the rear from 36 to 34 psi. Smooth asphalt raises them to 35 and 38 psi. Deep holes raise them to 35 and 39 psi. Rough surfaces favor lower pressure for grip and bump absorption. Sharp holes and smooth surfaces favor more pressure for speed or pinch protection.</p>
+
+        <h3>Priority</h3>
+        <p>This is your main goal. Comfort multiplies by 1.00. Balanced multiplies by 1.07. Efficiency multiplies by 1.14. Protection multiplies by 1.18. Comfort gives 31 psi front and 34 psi rear. Efficiency gives 35 and 38 psi. Protection gives 36 and 40 psi. Comfort favors a softer tire that absorbs bumps. Efficiency reduces casing flex losses. Protection resists rim strikes and punctures.</p>
+
+        <h3>Quick reference table</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">One change from the baseline</th>
+                <th scope="col">Front pressure</th>
+                <th scope="col">Rear pressure</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Baseline</th><td>33 psi</td><td>36 psi</td></tr>
+              <tr><th scope="row">Total weight 85 kg</th><td>36 psi</td><td>40 psi</td></tr>
+              <tr><th scope="row">Upright flat bar bicycle</th><td>31 psi</td><td>38 psi</td></tr>
+              <tr><th scope="row">Wheel 584 mm</th><td>33 psi</td><td>37 psi</td></tr>
+              <tr><th scope="row">Rim 28 mm</th><td>30 psi</td><td>33 psi</td></tr>
+              <tr><th scope="row">Tire 44 mm</th><td>29 psi</td><td>32 psi</td></tr>
+              <tr><th scope="row">Tire 28 mm</th><td>50 psi</td><td>55 psi</td></tr>
+              <tr><th scope="row">Butyl tube</th><td>36 psi</td><td>40 psi</td></tr>
+              <tr><th scope="row">Gravel TPU tube</th><td>35 psi</td><td>38 psi</td></tr>
+              <tr><th scope="row">Smooth asphalt</th><td>35 psi</td><td>38 psi</td></tr>
+              <tr><th scope="row">Rough gravel</th><td>31 psi</td><td>34 psi</td></tr>
+              <tr><th scope="row">Deep sharp holes</th><td>35 psi</td><td>39 psi</td></tr>
+              <tr><th scope="row">Comfort priority</th><td>31 psi</td><td>34 psi</td></tr>
+              <tr><th scope="row">Efficiency priority</th><td>35 psi</td><td>38 psi</td></tr>
+              <tr><th scope="row">Protection priority</th><td>36 psi</td><td>40 psi</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="notice info"><strong>Display only controls.</strong> The display unit changes psi to bar or kPa on screen. It does not change the calculated pressure. The theme changes colors only. The same width checkbox copies the front tire width to the rear as a convenience. None of these three changes the estimate.</p>
+      </section>
+
+      <section class="card" id="algorithm" aria-labelledby="algorithm-heading">
+        <h2 id="algorithm-heading">The algorithm</h2>
+
+        <h3>The idea in plain words</h3>
+        <p>Start from one measured reference setup. Scale the pressure for load, tire volume, and wheel diameter. Multiply by your choices for priority, surface, and tube system. Raise the result to a minimum safe pressure if needed. Add a narrow range. Apply the hookless cap when it applies. Round to whole psi for display. The calculator works in psi internally and converts only when it shows the result.</p>
+
+        <h3>Step 1: Split the load</h3>
+        <p>Bicycle type gives a starting front share. The calculator moves it halfway toward an even split. The rear takes the rest.</p>
+        <pre><code>front share = 0.5 + 0.5 x (bicycle share - 0.5)
+rear share  = 1 - front share
+front load  = total weight x front share
+rear load   = total weight x rear share</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Bicycle type</th>
+                <th scope="col">Starting front share</th>
+                <th scope="col">Share used: front / rear</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Gravel or endurance road</th><td>0.44</td><td>0.47 / 0.53</td></tr>
+              <tr><th scope="row">Race or aero road</th><td>0.47</td><td>0.485 / 0.515</td></tr>
+              <tr><th scope="row">Upright flat bar</th><td>0.38</td><td>0.44 / 0.56</td></tr>
+              <tr><th scope="row">Folding</th><td>0.36</td><td>0.43 / 0.57</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="notice info"><strong>Loads shown in the result.</strong> The wheel load figures beside the result use these same shares. For the baseline they show 35.3 kg at the front and 39.8 kg at the rear.</p>
+
+        <h3>Step 2: Find the effective tire width</h3>
+        <p>The rim width changes how wide the tire sits. If you leave the rim width blank, the calculator estimates it first.</p>
+        <pre><code>rim width if blank = clamp(tire width x 0.55, 15, 32) mm
+effective width    = tire width + 0.4 x (rim width - 0.5 x tire width)
+                   = 0.8 x tire width + 0.4 x rim width</code></pre>
+        <p>At the baseline this is 40 + 0.4 x (22 - 20) = 40.8 mm for each wheel.</p>
+
+        <h3>Step 3: Scale from the calibration point</h3>
+        <p>The base pressure is a power law from one reference setup. The same reference load is used for both wheels.</p>
+        <pre><code>base psi = 30.0
+         x (wheel load / 30.55 kg)^0.80
+         x (40.8 mm / effective width)^1.58
+         x (622 mm / wheel size)^0.22</code></pre>
+        <p>The calibration point is a 65 kg rider and bicycle on a gravel type, with a 40 mm tire on a 22 mm rim and a 700c wheel. It gives 30.0 psi at the front and about 33.0 psi at the rear. The reference load of 30.55 kg is 65 kg x 0.47. The rear starts higher because the rear share is 0.53.</p>
+
+        <h3>Step 4: Apply the three multipliers</h3>
+        <p>Priority and surface multiply together first. The tube system multiplies after that.</p>
+        <pre><code>pre tube = base x priority factor x surface factor
+target   = pre tube x tube factor</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Priority</th><th scope="col">Factor</th>
+                <th scope="col">Surface</th><th scope="col">Factor</th>
+                <th scope="col">Tube system</th><th scope="col">Factor</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Comfort</td><td>1.00</td><td>Asphalt with cracks</td><td>1.00</td><td>Butyl</td><td>1.00</td></tr>
+              <tr><td>Balanced</td><td>1.07</td><td>Smooth asphalt</td><td>1.06</td><td>Gravel TPU</td><td>0.97</td></tr>
+              <tr><td>Efficiency</td><td>1.14</td><td>Deep sharp holes</td><td>1.08</td><td>Ultralight TPU</td><td>1.00</td></tr>
+              <tr><td>Protection</td><td>1.18</td><td>Rough gravel</td><td>0.94</td><td>Tubeless hooked or hookless</td><td>0.91</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Step 5: Apply the minimum safe pressure</h3>
+        <p>The floor uses the pressure before the tube multiplier. This keeps the floor tied to load and width rather than to the tube choice.</p>
+        <pre><code>floor factor        = 0.84 for tubeless, 0.935 otherwise
+minimum safe pressure = round(pre tube x floor factor)
+target                = max(minimum safe pressure, round(target))</code></pre>
+        <p>At the baseline the pre tube values are 35.99 psi front and 39.63 psi rear. The floors are 30 psi and 33 psi. Both targets stay above their floors.</p>
+
+        <h3>Step 6: Set the range</h3>
+        <p>The range is one psi below and one psi above the target. Its lower end never falls below the minimum safe pressure. A gravel TPU tube uses the target to one psi above it instead.</p>
+
+        <h3>Step 7: Cap a hookless rim</h3>
+        <p>Only a hookless rim has a cap. Any target above 72.5 psi becomes 72 psi, and its range becomes 71 to 72 psi. For example, 100 kg total weight, a 23 mm tire, a 700c wheel, protection priority, deep holes, and a hookless rim give 72 psi on both wheels.</p>
+
+        <h3>Step 8: Round and display</h3>
+        <p>Targets and floors are whole psi. Bar uses 0.0689476 bar per psi. kPa uses 6.89476 kPa per psi. These conversions change only the display.</p>
+      </section>
+
+      <section class="card" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading">Worked example</h2>
+        <p>Here is the baseline setup followed through every step. The same numbers appear in the quick reference table.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Step</th><th scope="col">Front</th><th scope="col">Rear</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Load after the split</th><td>35.25 kg</td><td>39.75 kg</td></tr>
+              <tr><th scope="row">Effective width</th><td>40.8 mm</td><td>40.8 mm</td></tr>
+              <tr><th scope="row">Base pressure</th><td>33.64 psi</td><td>37.04 psi</td></tr>
+              <tr><th scope="row">After priority and surface, factor 1.07</th><td>35.99 psi</td><td>39.63 psi</td></tr>
+              <tr><th scope="row">After tubeless factor 0.91</th><td>32.75 psi</td><td>36.07 psi</td></tr>
+              <tr><th scope="row">Minimum safe pressure</th><td>30 psi</td><td>33 psi</td></tr>
+              <tr><th scope="row">Rounded target</th><td>33 psi</td><td>36 psi</td></tr>
+              <tr><th scope="row">Range</th><td>32 to 34 psi</td><td>35 to 37 psi</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="limits" aria-labelledby="limits-heading">
+        <h2 id="limits-heading">Limits of this model</h2>
+        <ul>
+          <li>This is an empirical model scaled from one calibration point. It is not derived from first principles, and this project contains no tire test data that validates it.</li>
+          <li>No research paper or source is cited in this project for the exponents or the multipliers.</li>
+          <li>It does not model temperature, casing stiffness, brand specific tires, or rolling resistance.</li>
+          <li>The result is a cold pressure. Check the limit printed on the tire and the limit set by the rim maker. If the two differ, follow the lower value.</li>
+          <li>Use the result as a starting point. Adjust it for how the tire feels and for signs such as squirm, bounce, or rim strikes.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="sources" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">Sources for the comparison</h2>
+        <p>These are the primary pages used for the comparisons above. They were read on 7 December 2026.</p>
+        <ul>
+          <li><a href="https://silca.cc/blogs/silca/tire-pressure-calculator-explained">SILCA, Tire Pressure Calculator Explained</a></li>
+          <li><a href="https://silca.cc/pages/pro-tire-pressure-calculator">SILCA, Professional Tire Pressure Calculator</a></li>
+          <li><a href="https://wolftoothcomponents.com/pages/tire-pressure-calculator">Wolf Tooth, Bike Tire Pressure Calculator</a></li>
+          <li><a href="https://www.sram.com/en/zipp/learn/how-to-calculate-tire-pressure">SRAM and Zipp, How to Calculate Tire Pressure</a></li>
+          <li><a href="https://axs.sram.com/guides/tire/pressure">SRAM AXS, Tire Pressure Guide</a></li>
+        </ul>
+        <p><a class="back-link" href="index.html">Back to the calculator</a></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
