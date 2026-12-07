@@ -88,6 +88,10 @@ _Avoid_: Night mode, dark mode
 A panel that slides over the page on narrow viewports. It holds the **Navigation links** and the **Theme control** for riders who cannot use the desktop header.
 _Avoid_: Sidebar, hamburger menu, mobile menu
 
+**Navigation toggle**:
+The button that opens the **Mobile navigation drawer** on narrow viewports.
+_Avoid_: Hamburger button, hamburger menu, menu icon
+
 **Navigation link**:
 A link that takes the rider to another page of the calculator site.
 _Avoid_: Menu item, nav item
