@@ -116,20 +116,14 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      flex: 0 1 100%;
-    }
-
-    @media (min-width: 421px) {
-      .theme-control {
-        flex: 0 0 150px;
-      }
+      flex: 0 0 150px;
     }
 
     .header-nav {
       flex: 0 0 100%;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 20px;
+      gap: 0 20px;
     }
 
     .header-nav a {
@@ -319,13 +313,14 @@
       flex: 1 1 100%;
       width: 100%;
       max-width: none;
-      margin-top: 2px;
+      margin-top: 6px;
+      margin-bottom: 6px;
       background: var(--tip-bg);
       color: var(--tip-text);
       font-size: 1rem;
       font-weight: 400;
       line-height: 1.4;
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-radius: 8px;
       overflow-wrap: anywhere;
     }
@@ -666,7 +661,7 @@
         left: 0;
         top: calc(100% + 6px);
         width: min(270px, 100%);
-        margin-top: 0;
+        margin: 0;
         box-shadow: 0 6px 18px var(--shadow);
         z-index: 20;
       }
