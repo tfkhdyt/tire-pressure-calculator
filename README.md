@@ -17,10 +17,10 @@ Open `index.html` in a browser. There is no install step, no build step, and no 
 To serve the folder over HTTP instead:
 
 ```sh
-python3 -m http.server 8000
+npx serve .
 ```
 
-Then open `http://localhost:8000/`.
+Then open the local URL that `serve` prints, usually `http://localhost:3000/`.
 
 Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
 
