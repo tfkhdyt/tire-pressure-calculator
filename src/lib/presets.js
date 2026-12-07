@@ -11,8 +11,7 @@ export const ALL_KEYS = [
 	'tireWidthRear',
 	'tubeType',
 	'surface',
-	'priority',
-	'unit'
+	'priority'
 ];
 
 /**

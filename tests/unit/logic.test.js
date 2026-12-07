@@ -20,8 +20,7 @@ const BASELINE = {
 	tireWidthRear: 40,
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
-	priority: 'balanced',
-	unit: 'psi'
+	priority: 'balanced'
 };
 
 function calculateWith(overrides) {
@@ -133,17 +132,10 @@ describe('calculator logic', () => {
 		expect(clamp(20, 15, 32)).toBe(20);
 	});
 
-	test('display formatting converts psi, bar, and kPa', () => {
-		expect(formatPressure(33, 'psi')).toBe('33 psi');
-		expect(formatPressure(33, 'bar')).toBe('2.28 bar');
-		expect(formatPressure(33, 'kpa')).toBe('228 kPa');
-
-		expect(formatSecondaryPressure(33, 'psi')).toBe('2.28 bar');
-		expect(formatSecondaryPressure(33, 'kpa')).toBe('33 psi');
-
-		expect(formatRange(32, 34, 'psi')).toBe('32 to 34 psi');
-		expect(formatRange(32, 34, 'bar')).toBe('2.21 to 2.34 bar');
-		expect(formatRange(32, 34, 'kpa')).toBe('221 to 234 kPa');
+	test('display formatting uses psi with a secondary bar label', () => {
+		expect(formatPressure(33)).toBe('33 psi');
+		expect(formatSecondaryPressure(33)).toBe('2.28 bar');
+		expect(formatRange(32, 34)).toBe('32 to 34 psi');
 	});
 
 	test('factor tables keep the published values', () => {

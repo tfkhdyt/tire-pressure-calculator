@@ -29,7 +29,7 @@ function makeStorage(initial) {
 function makePreset(name) {
 	return {
 		name,
-		values: { totalWeight: '70', unit: 'psi' },
+		values: { totalWeight: '70' },
 		sameTireWidth: true
 	};
 }
@@ -54,8 +54,8 @@ describe('preset store', () => {
 				'not an object',
 				{ name: '', values: {} },
 				{ name: longName, values: {} },
-				{ name: 'Zeta', values: { unit: 'bar' }, sameTireWidth: true },
-				{ name: ' zeta ', values: { unit: 7 }, sameTireWidth: 1 },
+				{ name: 'Zeta', values: { totalWeight: '70' }, sameTireWidth: true },
+				{ name: ' zeta ', values: { totalWeight: 7 }, sameTireWidth: 1 },
 				{ name: 'Alpha', values: { totalWeight: '80' } }
 			]
 		};
@@ -66,8 +66,7 @@ describe('preset store', () => {
 		expect(store.presets[0].sameTireWidth).toBe(false);
 		expect(Object.keys(store.presets[0].values)).toHaveLength(ALL_KEYS.length);
 		expect(store.presets[0].values.totalWeight).toBe('80');
-		expect(store.presets[1].values.unit).toBe('bar');
-		expect(store.presets[1].values.totalWeight).toBe('');
+		expect(store.presets[1].values.totalWeight).toBe('70');
 	});
 
 	test('sortPresets returns a sorted copy without changing the input', () => {

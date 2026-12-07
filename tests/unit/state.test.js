@@ -10,8 +10,7 @@ const BASELINE = {
 	tireWidthRear: '40',
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
-	priority: 'balanced',
-	unit: 'psi'
+	priority: 'balanced'
 };
 
 function makeCalculator() {
@@ -90,22 +89,52 @@ describe('calculator state', () => {
 	test('loads a share link and decides the same width state', () => {
 		const calc = new CalculatorState();
 		calc.loadFromQuery(
-			'?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tireWidthRear=42&tubeType=butyl&surface=smooth_asphalt&priority=comfort&unit=bar&sameTireWidth=0'
+			'?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tireWidthRear=42&tubeType=butyl&surface=smooth_asphalt&priority=comfort&sameTireWidth=0'
 		);
 
 		expect(calc.values.totalWeight).toBe('75');
-		expect(calc.values.unit).toBe('bar');
 		expect(calc.values.bikeType).toBe('gravel');
 		expect(calc.sameTireWidth).toBe(false);
 		expect(calc.canCalculate).toBe(true);
 	});
 
+	test('shows the result at once when a share link holds a complete setup', () => {
+		const calc = new CalculatorState();
+		calc.loadFromQuery(
+			'?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
+		);
+
+		expect(calc.output).not.toBeNull();
+		expect(calc.output.result.targetFront).toBe(33);
+		expect(calc.output.result.targetRear).toBe(36);
+		expect(calc.copyText).toContain('Front recommended pressure: 33 psi');
+		expect(calc.showMissing).toBe(false);
+		expect(calc.missing).toEqual([]);
+	});
+
+	test('an incomplete or invalid share link shows no result and no notices', () => {
+		const partial = new CalculatorState();
+		partial.loadFromQuery('?totalWeight=75&bikeType=gravel');
+
+		expect(partial.output).toBeNull();
+		expect(partial.showMissing).toBe(false);
+		expect(partial.missing).toEqual([]);
+
+		const invalid = new CalculatorState();
+		invalid.loadFromQuery(
+			'?totalWeight=999&bikeType=gravel&wheelSize=622&tireWidthFront=40&tubeType=butyl&surface=smooth_asphalt&priority=comfort'
+		);
+
+		expect(invalid.output).toBeNull();
+		expect(invalid.showMissing).toBe(false);
+		expect(invalid.errors).toEqual({});
+	});
+
 	test('rejects select values that are not published options', () => {
 		const calc = new CalculatorState();
-		calc.loadFromQuery('?bikeType=rocket&unit=furlong&wheelSize=999');
+		calc.loadFromQuery('?bikeType=rocket&wheelSize=999');
 
 		expect(calc.values.bikeType).toBe('');
-		expect(calc.values.unit).toBe('');
 		expect(calc.values.wheelSize).toBe('');
 	});
 
@@ -156,7 +185,6 @@ describe('calculator state', () => {
 		calc.clearAll();
 
 		expect(calc.values.totalWeight).toBe('');
-		expect(calc.values.unit).toBe('psi');
 		expect(calc.sameTireWidth).toBe(true);
 		expect(calc.output).toBeNull();
 		expect(calc.submitted).toBe(false);

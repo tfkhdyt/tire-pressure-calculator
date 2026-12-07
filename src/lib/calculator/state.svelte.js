@@ -126,15 +126,16 @@ export class CalculatorState {
 
 	/**
 	 * Run the validation and update the result.
+	 * @param {{ showMissing?: boolean }} [options]
 	 * @returns {void}
 	 */
-	calculate() {
+	calculate({ showMissing = true } = {}) {
 		const { numbers, errors } = this.validateNumbers();
 		const missing = this.missingRequired(errors);
 
 		this.errors = errors;
 		this.missing = missing;
-		this.showMissing = true;
+		this.showMissing = showMissing;
 
 		if (missing.length > 0 || Object.keys(errors).length > 0) {
 			this.output = null;
@@ -151,8 +152,7 @@ export class CalculatorState {
 			tireWidthRear: this.sameTireWidth ? numbers.tireWidthFront : numbers.tireWidthRear,
 			tubeType: this.values.tubeType,
 			surface: this.values.surface,
-			priority: this.values.priority,
-			unit: this.values.unit
+			priority: this.values.priority
 		};
 
 		const result = calculate(params);
@@ -160,18 +160,18 @@ export class CalculatorState {
 		this.output = { params, result };
 		this.copyText =
 			'Front recommended pressure: ' +
-			formatPressure(result.targetFront, params.unit) +
+			formatPressure(result.targetFront) +
 			' (Range: ' +
-			formatRange(result.rangeFrontLow, result.rangeFrontHigh, params.unit) +
+			formatRange(result.rangeFrontLow, result.rangeFrontHigh) +
 			', Minimum safe pressure: ' +
-			formatPressure(result.floorFront, params.unit) +
+			formatPressure(result.floorFront) +
 			')\n' +
 			'Rear recommended pressure: ' +
-			formatPressure(result.targetRear, params.unit) +
+			formatPressure(result.targetRear) +
 			' (Range: ' +
-			formatRange(result.rangeRearLow, result.rangeRearHigh, params.unit) +
+			formatRange(result.rangeRearLow, result.rangeRearHigh) +
 			', Minimum safe pressure: ' +
-			formatPressure(result.floorRear, params.unit) +
+			formatPressure(result.floorRear) +
 			')';
 	}
 
@@ -225,7 +225,8 @@ export class CalculatorState {
 	}
 
 	/**
-	 * Fill the form from a share link query string.
+	 * Fill the form from a share link query string. A share link that already
+	 * holds a complete setup shows its result at once.
 	 * @param {string} search
 	 */
 	loadFromQuery(search) {
@@ -245,6 +246,11 @@ export class CalculatorState {
 		) {
 			this.sameTireWidth = false;
 		}
+
+		if (!this.canCalculate) return;
+		if (Object.keys(this.validateNumbers().errors).length > 0) return;
+
+		this.calculate({ showMissing: false });
 	}
 
 	/**

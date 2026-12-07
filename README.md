@@ -30,7 +30,7 @@ pnpm preview
 
 The site is static. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
-Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
+Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a preset also recalculates. Opening a share link with a complete setup shows the estimate at once. **Copy Result** and **Copy Share Link** become available after a calculation. A theme choice and saved presets are stored in local storage.
 
 ## Inputs and outputs
 
@@ -43,7 +43,6 @@ Required inputs:
 - **Tube system**: inner tube or tubeless setup, including the rim type.
 - **Surface**: road or trail condition.
 - **Priority**: comfort, efficiency, protection, or a balance of these.
-- **Display unit**: psi, bar, or kPa. The form starts at psi. This changes only how the estimate is shown.
 
 Optional inputs:
 
@@ -55,7 +54,7 @@ Display choice:
 
 For each wheel the page shows:
 
-- **Recommended pressure**: the cold pressure to start from.
+- **Recommended pressure**: the cold pressure to start from, in psi with the same value in bar below it.
 - **Range**: the band around that pressure. Its lower end never falls below the minimum safe pressure.
 - **Minimum safe pressure**: the lowest pressure the estimate allows.
 - **Wheel load** and **Effective tire width**, shown below the estimate.
@@ -64,9 +63,9 @@ See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for ev
 
 ## Presets
 
-The Presets card sits below the results card in the right column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
+The Presets card sits below the results card in the right column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save preset to open a dialog and enter the preset name. To fill the form and recompute the result, select a saved preset and choose Load preset.
 
-Presets are saved in this browser's local storage under the key "presets". They are sorted by name. Saving or renaming to a name that is already in use asks before replacing the old preset, and deleting a preset asks before removing it. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
+Presets are saved in this browser's local storage under the key "presets". They are sorted by name. The save dialog starts with the name of the selected preset. Save replaces that preset. Clear the name or type another name to create a new preset. A name that belongs to a different preset is rejected. Choose Rename preset to open the same dialog with the current name of the selected preset. Delete preset opens a confirmation dialog. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
 
 Saving a preset needs complete and valid inputs, the same as a result. Names are limited to 60 characters. If local storage is blocked or full, the calculator still works, the preset list is left unchanged, and the status message names the action that failed.
 
@@ -88,7 +87,7 @@ It gives **33 psi front** and **36 psi rear**. The range is 32 to 34 psi front a
 A share link carries the inputs so that one link reproduces the estimate:
 
 ```text
-https://tire-pressure.hidayat.dev/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced&unit=psi
+https://tire-pressure.hidayat.dev/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced
 ```
 
 The old `.html` links still work. Cloudflare static assets sends them to the clean page path with a 307 redirect, and the query string is kept.

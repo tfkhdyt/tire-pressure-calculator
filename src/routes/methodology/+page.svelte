@@ -237,9 +237,8 @@
 	</div>
 
 	<p class="notice info">
-		<strong>Display only controls.</strong> The display unit changes psi to bar or kPa on screen. It does
-		not change the calculated pressure. The theme changes colors only. The same width checkbox copies the
-		front tire width to the rear as a convenience. None of these three changes the estimate.
+		<strong>Display only controls.</strong> The theme changes colors only. The same width checkbox
+		copies the front tire width to the rear as a convenience. Neither change affects the estimate.
 	</p>
 </section>
 
@@ -360,8 +359,8 @@ target               = max(minimum safe pressure, round(target))</code></pre>
 
 	<h3>Step 8: Round and display</h3>
 	<p>
-		Targets and floors are whole psi. Bar uses 0.0689476 bar per psi. kPa uses 6.89476 kPa per psi. These
-		conversions change only the display.
+		Targets and floors are whole psi. The result also shows the same pressure in bar, using 0.0689476
+		bar per psi. The bar value changes only the display.
 	</p>
 </section>
 

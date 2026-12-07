@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import Page from '../../src/routes/+page.svelte';
 
@@ -23,6 +23,22 @@ describe('calculator page', () => {
 	test('calculate is disabled until the required inputs are complete', async () => {
 		render(Page);
 		expect(screen.getByRole('button', { name: /Calculate/ })).toBeDisabled();
+	});
+
+	test('a complete share link shows the result as soon as the page opens', async () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?totalWeight=75&bikeType=gravel&wheelSize=622&rimInternalWidth=22&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
+		);
+
+		render(Page);
+
+		expect(await screen.findByText('33 psi')).toBeInTheDocument();
+		expect(screen.getByText('36 psi')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /Copy Share Link/ })).toBeVisible();
+		expect(screen.queryByText('Required Fields Needed')).not.toBeInTheDocument();
+		expect(screen.queryByText('Fix Invalid Values')).not.toBeInTheDocument();
 	});
 
 	test('the worked example calculates 33 psi front and 36 psi rear', async () => {
@@ -95,8 +111,10 @@ describe('calculator page', () => {
 		await user.click(screen.getByRole('button', { name: /Calculate/ }));
 		await screen.findByText('33 psi');
 
-		await user.type(screen.getByLabelText('Preset name'), 'Test setup');
 		await user.click(screen.getByRole('button', { name: /Save preset/ }));
+		const saveDialog = await screen.findByRole('dialog');
+		await user.type(within(saveDialog).getByLabelText('Preset name'), 'Test setup');
+		await user.click(within(saveDialog).getByRole('button', { name: /Save preset/ }));
 
 		expect(await screen.findByText('Preset "Test setup" saved.')).toBeInTheDocument();
 		expect(screen.getByLabelText('Saved presets')).toHaveValue('Test setup');
@@ -111,7 +129,7 @@ describe('calculator page', () => {
 		expect(await screen.findByText('33 psi')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: /Clear All/ }));
-		expect(screen.getByLabelText('Preset name')).toHaveValue('');
+		expect(screen.queryByLabelText('Preset name')).not.toBeInTheDocument();
 		expect(screen.getByLabelText('Saved presets')).toHaveValue('');
 	});
 
@@ -121,11 +139,16 @@ describe('calculator page', () => {
 		await fillBaseline(user);
 
 		await user.click(screen.getByRole('button', { name: /Save preset/ }));
+		const saveDialog = await screen.findByRole('dialog');
+		await user.click(within(saveDialog).getByRole('button', { name: /Save preset/ }));
 
-		expect(document.getElementById('err-presetName').textContent.trim()).toBe(
+		expect(document.getElementById('err-presetDialogName').textContent.trim()).toBe(
 			'Enter a name for this preset.'
 		);
-		expect(screen.getByLabelText('Preset name')).toHaveAttribute('aria-invalid', 'true');
+		expect(within(saveDialog).getByLabelText('Preset name')).toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
 	});
 
 	test('copy share link writes the current inputs to the clipboard', async () => {

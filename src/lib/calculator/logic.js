@@ -3,7 +3,6 @@
  * @typedef {'comfort' | 'balanced' | 'efficiency' | 'protection'} Priority
  * @typedef {'cracked_asphalt' | 'smooth_asphalt' | 'deep_holes' | 'rough_gravel'} Surface
  * @typedef {'butyl' | 'tpu_gravel' | 'tpu_light' | 'tubeless_hooked' | 'tubeless_hookless'} TubeType
- * @typedef {'psi' | 'bar' | 'kpa'} Unit
  *
  * @typedef {object} CalculatorInput
  * @property {number} totalWeight Total weight in kg.
@@ -15,7 +14,6 @@
  * @property {TubeType} tubeType Tube or tubeless system.
  * @property {Surface} surface Road surface.
  * @property {Priority} priority Main priority.
- * @property {Unit} unit Display unit.
  *
  * @typedef {object} CalculatorResult
  * @property {number} targetFront
@@ -175,47 +173,29 @@ export function calculate(p) {
 }
 
 /**
- * Format a pressure in the chosen display unit.
+ * Format a pressure in psi.
  * @param {number} psi
- * @param {Unit} unit
  * @returns {string}
  */
-export function formatPressure(psi, unit) {
-	if (unit === 'bar') {
-		return (psi * 0.0689476).toFixed(2) + ' bar';
-	}
-	if (unit === 'kpa') {
-		return Math.round(psi * 6.89476) + ' kPa';
-	}
+export function formatPressure(psi) {
 	return Math.round(psi) + ' psi';
 }
 
 /**
- * Format the secondary pressure shown below the main value.
+ * Format the secondary bar label shown below the main value.
  * @param {number} psi
- * @param {Unit} unit
  * @returns {string}
  */
-export function formatSecondaryPressure(psi, unit) {
-	if (unit === 'psi') {
-		return (psi * 0.0689476).toFixed(2) + ' bar';
-	}
-	return Math.round(psi) + ' psi';
+export function formatSecondaryPressure(psi) {
+	return (psi * 0.0689476).toFixed(2) + ' bar';
 }
 
 /**
- * Format a pressure range.
+ * Format a pressure range in psi.
  * @param {number} lowPsi
  * @param {number} highPsi
- * @param {Unit} unit
  * @returns {string}
  */
-export function formatRange(lowPsi, highPsi, unit) {
-	if (unit === 'bar') {
-		return (lowPsi * 0.0689476).toFixed(2) + ' to ' + (highPsi * 0.0689476).toFixed(2) + ' bar';
-	}
-	if (unit === 'kpa') {
-		return Math.round(lowPsi * 6.89476) + ' to ' + Math.round(highPsi * 6.89476) + ' kPa';
-	}
+export function formatRange(lowPsi, highPsi) {
 	return Math.round(lowPsi) + ' to ' + Math.round(highPsi) + ' psi';
 }

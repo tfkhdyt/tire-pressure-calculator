@@ -23,3 +23,16 @@ if (typeof window.matchMedia !== 'function') {
 		}
 	});
 }
+
+if (typeof HTMLDialogElement !== 'undefined') {
+	HTMLDialogElement.prototype.showModal = function () {
+		if (this.open) return;
+		this.open = true;
+	};
+
+	HTMLDialogElement.prototype.close = function () {
+		if (!this.open) return;
+		this.open = false;
+		this.dispatchEvent(new Event('close'));
+	};
+}

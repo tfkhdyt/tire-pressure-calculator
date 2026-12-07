@@ -12,14 +12,14 @@
 		if (!calc.output) return null;
 		const { params, result } = calc.output;
 		return {
-			frontText: formatPressure(result.targetFront, params.unit),
-			rearText: formatPressure(result.targetRear, params.unit),
-			frontRangeText: formatRange(result.rangeFrontLow, result.rangeFrontHigh, params.unit),
-			rearRangeText: formatRange(result.rangeRearLow, result.rangeRearHigh, params.unit),
-			frontFloorText: formatPressure(result.floorFront, params.unit),
-			rearFloorText: formatPressure(result.floorRear, params.unit),
-			frontAlt: '(' + formatSecondaryPressure(result.targetFront, params.unit) + ')',
-			rearAlt: '(' + formatSecondaryPressure(result.targetRear, params.unit) + ')',
+			frontText: formatPressure(result.targetFront),
+			rearText: formatPressure(result.targetRear),
+			frontRangeText: formatRange(result.rangeFrontLow, result.rangeFrontHigh),
+			rearRangeText: formatRange(result.rangeRearLow, result.rangeRearHigh),
+			frontFloorText: formatPressure(result.floorFront),
+			rearFloorText: formatPressure(result.floorRear),
+			frontAlt: '(' + formatSecondaryPressure(result.targetFront) + ')',
+			rearAlt: '(' + formatSecondaryPressure(result.targetRear) + ')',
 			widthNote: result.rimEstimated ? ' (estimated from tire width)' : '',
 			result,
 			params

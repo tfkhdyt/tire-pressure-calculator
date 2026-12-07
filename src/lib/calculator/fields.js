@@ -13,8 +13,7 @@ export const ALL_KEYS = [
 	'tireWidthRear',
 	'tubeType',
 	'surface',
-	'priority',
-	'unit'
+	'priority'
 ];
 
 export const FIELD_ORDER = ALL_KEYS;
@@ -34,8 +33,7 @@ export const REQUIRED_FIELDS = [
 	{ key: 'tireWidthFront', label: 'Front tire width (mm)' },
 	{ key: 'tireWidthRear', label: 'Rear tire width (mm)' },
 	{ key: 'surface', label: 'Road surface' },
-	{ key: 'priority', label: 'Main priority' },
-	{ key: 'unit', label: 'Display unit' }
+	{ key: 'priority', label: 'Main priority' }
 ];
 
 export const BIKE_TYPES = [
@@ -76,19 +74,12 @@ export const PRIORITIES = [
 	{ value: 'protection', label: 'Maximum rim and puncture protection' }
 ];
 
-export const UNITS = [
-	{ value: 'psi', label: 'psi' },
-	{ value: 'bar', label: 'bar' },
-	{ value: 'kpa', label: 'kPa' }
-];
-
 export const SELECT_OPTIONS = {
 	bikeType: BIKE_TYPES,
 	wheelSize: WHEEL_SIZES,
 	tubeType: TUBE_TYPES,
 	surface: SURFACES,
-	priority: PRIORITIES,
-	unit: UNITS
+	priority: PRIORITIES
 };
 
 export const EMPTY_VALUES = {
@@ -100,8 +91,7 @@ export const EMPTY_VALUES = {
 	tireWidthRear: '',
 	tubeType: '',
 	surface: '',
-	priority: '',
-	unit: 'psi'
+	priority: ''
 };
 
 export const FIELD_META = {
@@ -168,10 +158,6 @@ export const FIELD_META = {
 	priority: {
 		label: 'Main priority',
 		tip: 'Comfort lowers pressure to absorb bumps. Efficiency and protection raise pressure to reduce tire flex and rim hits.'
-	},
-	unit: {
-		label: 'Display unit',
-		tip: 'Changes the displayed unit (psi, bar, or kPa) without changing the calculated pressure.'
 	}
 };
 

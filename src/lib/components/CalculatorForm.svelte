@@ -176,18 +176,6 @@
 				invalid={calc.isInvalid('priority', true)}
 				error={calc.errors.priority ?? ''}
 			/>
-
-			<Field
-				id="unit"
-				label={FIELD_META.unit.label}
-				tip={FIELD_META.unit.tip}
-				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.unit}
-				bind:value={calc.values.unit}
-				invalid={calc.isInvalid('unit', true)}
-				error={calc.errors.unit ?? ''}
-			/>
 		</div>
 
 		<div class="toolbar form-actions">
