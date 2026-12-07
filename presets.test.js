@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 function loadLogic() {
   const fakeWindow = {};
-  const source = fs.readFileSync(path.join(__dirname, "presets.js"), "utf8");
+  const source = fs.readFileSync(path.join(__dirname, "assets", "scripts", "presets.js"), "utf8");
   new Function("window", source)(fakeWindow);
   return { logic: fakeWindow.PresetLogic };
 }

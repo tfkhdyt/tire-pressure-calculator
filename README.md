@@ -110,7 +110,7 @@ Read [privacy.html](./privacy.html) for the full policy.
 
 ## Development
 
-The project is three HTML files with inline CSS and JavaScript, plus `presets.js` for the preset rules. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset logic. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html).
+The project is three HTML files. Each page has one stylesheet in `assets/styles/`. JavaScript lives in four classic scripts in `assets/scripts/`: `theme.js` sets the theme before the page paints, `presets.js` holds the preset rules, `calculator-logic.js` holds the arithmetic and display formatting, and `calculator.js` connects the form to that logic. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset rules, calculation results, formatting, the theme bootstrap, and that every page links to existing assets. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html). Keep `assets/scripts/calculator-logic.js` and [methodology.html](./methodology.html) in step when you change the arithmetic.
 
 The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0003](./docs/adr/0003-node-test-runner.md) for the test setup.
 
@@ -127,7 +127,7 @@ npm install
 npm run deploy
 ```
 
-`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only `index.html`, `methodology.html`, `privacy.html`, `presets.js`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
+`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only the three HTML files, `assets/scripts/`, `assets/styles/`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
 
 ## Contributing
 

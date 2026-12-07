@@ -8,7 +8,7 @@ GLOSSARY.md
 LICENSE
 README.md
 coverage/
-presets.test.js
+*.test.js
 package.json
 package-lock.json
 wrangler.jsonc
