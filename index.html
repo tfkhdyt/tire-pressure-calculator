@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Calculate cold front and rear bicycle tire pressure from your weight, wheels, tires, and road surface.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="apple-touch-icon" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" type="application/manifest+json">
+  <meta name="theme-color" id="theme-color" content="#f4f6f4">
   <title>Bicycle Tire Pressure Calculator</title>
   <script src="assets/scripts/theme.js"></script>
   <link rel="stylesheet" href="assets/styles/index.css">
@@ -14,13 +16,14 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="container">
     <header>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="nav-drawer" aria-expanded="false" aria-label="Open navigation menu"><span aria-hidden="true">&#9776;</span></button>
       <div class="header-text">
         <h1>Bicycle Tire Pressure Calculator</h1>
         <p class="subtitle">Fill in the required fields to calculate cold front and rear tire pressure.</p>
       </div>
-      <div class="theme-control">
-        <label for="theme">Theme</label>
-        <select id="theme">
+      <div class="theme-control desktop-theme">
+        <label for="desktop-theme">Theme</label>
+        <select id="desktop-theme" data-theme-control>
           <option value="system">System</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
@@ -31,6 +34,26 @@
         <a href="privacy.html">Privacy policy</a>
       </nav>
     </header>
+
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <aside class="nav-drawer" id="nav-drawer" role="dialog" aria-modal="true" aria-label="Site navigation" hidden>
+      <div class="nav-drawer-head">
+        <p class="nav-brand">Bicycle Tire Pressure Calculator</p>
+        <button type="button" class="nav-close" id="nav-close" aria-label="Close navigation menu">&times;</button>
+      </div>
+      <nav class="drawer-nav" aria-label="Page links">
+        <a href="methodology.html">How and why this calculator works</a>
+        <a href="privacy.html">Privacy policy</a>
+      </nav>
+      <div class="theme-control drawer-theme">
+        <label for="drawer-theme">Theme</label>
+        <select id="drawer-theme" data-theme-control>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </aside>
 
     <main id="main-content">
     <div class="layout">
@@ -206,28 +229,6 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="presetsHeading">
-          <h2 id="presetsHeading">Presets</h2>
-          <div class="field">
-            <label for="presetName">Preset name</label>
-            <input type="text" id="presetName" maxlength="60" placeholder="For example: Gravel, dry road" aria-describedby="hint-presetName err-presetName">
-            <span class="hint" id="hint-presetName">Save and load stay in this browser. Names must be unique. Save is available once every calculator input is complete and valid.</span>
-            <span class="field-error" id="err-presetName" aria-live="polite"></span>
-          </div>
-          <div class="field">
-            <label for="presetSelect">Saved presets</label>
-            <select id="presetSelect" disabled>
-              <option value="">No saved presets yet</option>
-            </select>
-          </div>
-          <div class="toolbar preset-actions">
-            <button type="button" class="btn" id="savePresetBtn" disabled>Save preset</button>
-            <button type="button" class="btn" id="loadPresetBtn" disabled>Load preset</button>
-            <button type="button" class="btn" id="renamePresetBtn" disabled>Rename preset</button>
-            <button type="button" class="btn" id="deletePresetBtn" disabled>Delete preset</button>
-          </div>
-          <p class="status-msg preset-status" id="presetStatus" role="status" aria-live="polite"></p>
-        </section>
       </form>
 
       <aside class="results-panel">
@@ -270,6 +271,31 @@
             </ul>
           </div>
         </section>
+
+        <details class="card preset-card">
+          <summary><h2>Presets</h2></summary>
+          <div class="preset-card-body">
+            <div class="field">
+              <label for="presetName">Preset name</label>
+              <input type="text" id="presetName" form="calc-form" maxlength="60" placeholder="For example: Gravel, dry road" aria-describedby="hint-presetName err-presetName">
+              <span class="hint" id="hint-presetName">Save and load stay in this browser. Names must be unique. Save is available once every calculator input is complete and valid.</span>
+              <span class="field-error" id="err-presetName" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="presetSelect">Saved presets</label>
+              <select id="presetSelect" form="calc-form" disabled>
+                <option value="">No saved presets yet</option>
+              </select>
+            </div>
+            <div class="toolbar preset-actions">
+              <button type="button" class="btn" id="savePresetBtn" disabled>Save preset</button>
+              <button type="button" class="btn" id="loadPresetBtn" disabled>Load preset</button>
+              <button type="button" class="btn" id="renamePresetBtn" disabled>Rename preset</button>
+              <button type="button" class="btn" id="deletePresetBtn" disabled>Delete preset</button>
+            </div>
+            <p class="status-msg preset-status" id="presetStatus" role="status" aria-live="polite"></p>
+          </div>
+        </details>
       </aside>
     </div>
     </main>
@@ -277,6 +303,8 @@
 
   <script src="assets/scripts/presets.js"></script>
   <script src="assets/scripts/calculator-logic.js"></script>
+  <script src="assets/scripts/navigation.js"></script>
   <script src="assets/scripts/calculator.js"></script>
+  <script src="assets/scripts/pwa.js"></script>
 </body>
 </html>

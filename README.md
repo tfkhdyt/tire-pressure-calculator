@@ -12,7 +12,7 @@ This calculator shows its full arithmetic, gives bounds for each wheel, and lets
 
 ## Quick start
 
-Open `index.html` in a browser. There is no install step, no build step, and no dependency to use the calculator. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
+Open `index.html` in a browser. There is no install step, no build step, and no dependency to use the calculator. Install and offline features need HTTP(S) or localhost because browsers do not register service workers from `file://`. The deployed site is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
 To serve the folder over HTTP instead:
 
@@ -56,7 +56,7 @@ See [methodology.html](./methodology.html) for every option, input range, and mu
 
 ## Presets
 
-The Presets card sits below the inputs card in the left column. It saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
+The Presets card sits below the inputs card in the left column. It starts collapsed; select the Presets heading to expand or collapse it. The card saves a named set of the inputs above, including the display unit and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Selecting a saved preset fills the name field. When you load a preset, the form fills in and the result is recomputed at once.
 
 Presets are saved in this browser's local storage under the key "presets". They are sorted by name. Saving or renaming to a name that is already in use asks before replacing the old preset, and deleting a preset asks before removing it. There is no limit on the number of presets, and no way to move them to another device in this version. The page address and share links are not changed by saving or loading a preset.
 
@@ -110,9 +110,9 @@ Read [privacy.html](./privacy.html) for the full policy.
 
 ## Development
 
-The project is three HTML files. Each page has one stylesheet in `assets/styles/`. JavaScript lives in four classic scripts in `assets/scripts/`: `theme.js` sets the theme before the page paints, `presets.js` holds the preset rules, `calculator-logic.js` holds the arithmetic and display formatting, and `calculator.js` connects the form to that logic. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset rules, calculation results, formatting, the theme bootstrap, and that every page links to existing assets. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html). Keep `assets/scripts/calculator-logic.js` and [methodology.html](./methodology.html) in step when you change the arithmetic.
+The project is three HTML files. Each page has one stylesheet in `assets/styles/`. JavaScript lives in five classic scripts in `assets/scripts/`: `theme.js` sets the theme before the page paints, `presets.js` holds the preset rules, `calculator-logic.js` holds the arithmetic and display formatting, `calculator.js` connects the form to that logic, and `pwa.js` registers the service worker. The manifest is `manifest.webmanifest` and the icons are in `icons/`. `sw.js` precaches the published files on install and refreshes them in the background. The calculator has no dependency or build step. Its unit tests use Node's built-in runner with no test dependency; run `npm test` to check preset rules, calculation results, formatting, the theme bootstrap, the PWA files, and that every page links to existing assets. Edit the files directly, then open `index.html` or serve the folder as shown above. Check changes against the worked example and the quick reference table in [methodology.html](./methodology.html). Keep `assets/scripts/calculator-logic.js` and [methodology.html](./methodology.html) in step when you change the arithmetic.
 
-The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0003](./docs/adr/0003-node-test-runner.md) for the test setup.
+The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0003](./docs/adr/0003-node-test-runner.md) for the test setup and [ADR 0005](./docs/adr/0005-pwa-offline-strategy.md) for the offline strategy.
 
 Use the terms in [GLOSSARY.md](./GLOSSARY.md) when you write about the domain.
 
@@ -127,7 +127,7 @@ npm install
 npm run deploy
 ```
 
-`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only the three HTML files, `assets/scripts/`, `assets/styles/`, and `favicon.svg` are published. Run `npm run preview` to check a change locally before you deploy.
+`wrangler.jsonc` holds the Worker name, compatibility date, and custom domain. `.assetsignore` keeps repository files out of the upload, so only the three HTML files, `assets/scripts/`, `assets/styles/`, `icons/`, `favicon.svg`, `manifest.webmanifest`, and `sw.js` are published. Run `npm run preview` to check a change locally before you deploy.
 
 ## Contributing
 

@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Why use this tire pressure calculator, how each input changes the result, and the exact formula behind the estimate.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="apple-touch-icon" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" type="application/manifest+json">
+  <meta name="theme-color" id="theme-color" content="#f4f6f4">
   <title>How and why this calculator works</title>
   <script src="assets/scripts/theme.js"></script>
   <link rel="stylesheet" href="assets/styles/methodology.css">
@@ -14,6 +16,7 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="container">
     <header>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="nav-drawer" aria-expanded="false" aria-label="Open navigation menu"><span aria-hidden="true">&#9776;</span></button>
       <div class="header-text">
         <h1>How and why this calculator works</h1>
         <p class="subtitle">A transparent method for cold tire pressure, shown in full.</p>
@@ -23,6 +26,26 @@
         <a href="privacy.html">Privacy policy</a>
       </nav>
     </header>
+
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <aside class="nav-drawer" id="nav-drawer" role="dialog" aria-modal="true" aria-label="Site navigation" hidden>
+      <div class="nav-drawer-head">
+        <p class="nav-brand">Bicycle Tire Pressure Calculator</p>
+        <button type="button" class="nav-close" id="nav-close" aria-label="Close navigation menu">&times;</button>
+      </div>
+      <nav class="drawer-nav" aria-label="Page links">
+        <a href="index.html">Back to the calculator</a>
+        <a href="privacy.html">Privacy policy</a>
+      </nav>
+      <div class="theme-control drawer-theme">
+        <label for="drawer-theme">Theme</label>
+        <select id="drawer-theme" data-theme-control>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </aside>
 
     <main id="main-content">
       <section class="card" aria-labelledby="contents-heading">
@@ -290,5 +313,7 @@ target                = max(minimum safe pressure, round(target))</code></pre>
       </section>
     </main>
   </div>
+  <script src="assets/scripts/navigation.js"></script>
+  <script src="assets/scripts/pwa.js"></script>
 </body>
 </html>

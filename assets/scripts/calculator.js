@@ -61,62 +61,6 @@
   let lastResultText = "";
   let presetStore;
 
-  const THEME_KEY = "theme";
-  const THEME_VALUES = ["system", "light", "dark"];
-  const darkModeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  const themeSelect = document.getElementById("theme");
-
-  function readThemePreference() {
-    try {
-      const saved = window.localStorage.getItem(THEME_KEY);
-      return THEME_VALUES.indexOf(saved) !== -1 ? saved : "system";
-    } catch (error) {
-      return "system";
-    }
-  }
-
-  function resolveTheme(preference) {
-    if (preference === "system") {
-      return darkModeQuery.matches ? "dark" : "light";
-    }
-    return preference;
-  }
-
-  function applyTheme(preference) {
-    document.documentElement.setAttribute("data-theme", resolveTheme(preference));
-  }
-
-  function saveThemePreference(preference) {
-    try {
-      window.localStorage.setItem(THEME_KEY, preference);
-    } catch (error) {
-      // Storage can be blocked; the theme still works for this page.
-    }
-  }
-
-  function initTheme() {
-    themeSelect.value = readThemePreference();
-    applyTheme(themeSelect.value);
-
-    themeSelect.addEventListener("change", function () {
-      const preference = themeSelect.value;
-      applyTheme(preference);
-      saveThemePreference(preference);
-    });
-
-    function onSystemChange() {
-      if (themeSelect.value === "system") {
-        applyTheme("system");
-      }
-    }
-
-    if (typeof darkModeQuery.addEventListener === "function") {
-      darkModeQuery.addEventListener("change", onSystemChange);
-    } else if (typeof darkModeQuery.addListener === "function") {
-      darkModeQuery.addListener(onSystemChange);
-    }
-  }
-
   function inputsAreValid() {
     const complete = REQUIRED_FIELDS.every(function (item) {
       if (item.key === "tireWidthRear" && sameTireWidth.checked) return true;
@@ -718,7 +662,6 @@
     }
   });
 
-  initTheme();
   loadFromQuery();
   syncTireWidthUi();
   presetStore = PresetLogic.readPresetStore();

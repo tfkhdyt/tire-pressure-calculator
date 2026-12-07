@@ -11,4 +11,6 @@ coverage/
 *.test.js
 package.json
 package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
 wrangler.jsonc

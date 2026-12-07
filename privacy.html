@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="What this bicycle tire pressure calculator stores on your device, and what it does not collect.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="apple-touch-icon" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" type="application/manifest+json">
+  <meta name="theme-color" id="theme-color" content="#f4f6f4">
   <title>Privacy policy</title>
   <script src="assets/scripts/theme.js"></script>
   <link rel="stylesheet" href="assets/styles/privacy.css">
@@ -14,6 +16,7 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="container">
     <header>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="nav-drawer" aria-expanded="false" aria-label="Open navigation menu"><span aria-hidden="true">&#9776;</span></button>
       <div class="header-text">
         <h1>Privacy policy</h1>
         <p class="subtitle">Plain words about what stays on your device and what is never collected.</p>
@@ -23,6 +26,26 @@
         <a href="methodology.html">How and why this calculator works</a>
       </nav>
     </header>
+
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <aside class="nav-drawer" id="nav-drawer" role="dialog" aria-modal="true" aria-label="Site navigation" hidden>
+      <div class="nav-drawer-head">
+        <p class="nav-brand">Bicycle Tire Pressure Calculator</p>
+        <button type="button" class="nav-close" id="nav-close" aria-label="Close navigation menu">&times;</button>
+      </div>
+      <nav class="drawer-nav" aria-label="Page links">
+        <a href="index.html">Back to the calculator</a>
+        <a href="methodology.html">How and why this calculator works</a>
+      </nav>
+      <div class="theme-control drawer-theme">
+        <label for="drawer-theme">Theme</label>
+        <select id="drawer-theme" data-theme-control>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </aside>
 
     <main id="main-content">
       <section class="card" aria-labelledby="short-heading">
@@ -86,5 +109,7 @@
       </section>
     </main>
   </div>
+  <script src="assets/scripts/navigation.js"></script>
+  <script src="assets/scripts/pwa.js"></script>
 </body>
 </html>
