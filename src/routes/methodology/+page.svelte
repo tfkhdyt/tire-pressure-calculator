@@ -441,5 +441,4 @@ target               = max(minimum safe pressure, round(target))</code></pre>
 			<a href="https://axs.sram.com/guides/tire/pressure">SRAM AXS, Tire Pressure Guide</a>
 		</li>
 	</ul>
-	<p><a class="back-link" href="/">Back to the calculator</a></p>
 </section>

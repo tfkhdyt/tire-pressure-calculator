@@ -85,8 +85,7 @@ header {
 	gap: 0 20px;
 }
 
-.header-nav a,
-.back-link {
+.header-nav a {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;

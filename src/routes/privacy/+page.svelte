@@ -90,5 +90,4 @@
 		<li>Threads: <a href="https://www.threads.com/@hidayat.dev_">@hidayat.dev_</a></li>
 		<li>Instagram: <a href="https://www.instagram.com/hidayat.dev_/">@hidayat.dev_</a></li>
 	</ul>
-	<p><a class="back-link" href="/">Back to the calculator</a></p>
 </section>
