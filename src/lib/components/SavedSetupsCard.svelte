@@ -603,11 +603,12 @@
 					</button>
 				</div>
 
+				<!-- The id avoids "share" and "link" because ad blocker cosmetic filters hide such elements. -->
 				<div class="field">
-					<label for="shareLink">Share link</label>
+					<label for="setupUrl">Share link</label>
 					<input
 						type="text"
-						id="shareLink"
+						id="setupUrl"
 						class="share-code-field"
 						readonly
 						value={shareLink}
