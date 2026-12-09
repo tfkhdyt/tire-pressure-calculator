@@ -139,7 +139,7 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 - `src/lib/calculator/` holds the arithmetic, the field metadata, and the form state.
 - `src/lib/saved-setups.js`, `src/lib/share-code.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
-- `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install and uses stale-while-revalidate for same-origin GET requests.
+- `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
 - `static/` holds the manifest, the favicon, and the icons.
 
 Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the saved setup store, Share codes, theme resolution, the form flows, and the theme control.

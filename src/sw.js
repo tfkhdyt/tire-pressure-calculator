@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tire-pressure-calculator-v2';
+const CACHE_NAME = 'tire-pressure-calculator-v3';
 
 const PRECACHE_URLS = self.__WB_MANIFEST.map((entry) =>
 	typeof entry === 'string' ? entry : entry.url
@@ -44,19 +44,38 @@ self.addEventListener('fetch', (event) => {
 	const url = new URL(request.url);
 	if (url.origin !== self.location.origin) return;
 
-	const cacheKey =
-		request.mode === 'navigate'
-			? new URL(NAVIGATION_URLS[url.pathname] ?? url.pathname, self.location.origin).href
-			: request;
+	if (request.mode === 'navigate') {
+		const cacheKey = new URL(
+			NAVIGATION_URLS[url.pathname] ?? url.pathname,
+			self.location.origin
+		).href;
+
+		event.respondWith(
+			fetch(request, { cache: 'no-cache' })
+				.then((response) => {
+					if (response.status === 200 && response.type === 'basic') {
+						const copy = response.clone();
+						caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
+					}
+					return response;
+				})
+				.catch(() =>
+					caches
+						.match(cacheKey)
+						.then((cached) => cached || caches.match(new URL('/', self.location.origin).href))
+				)
+		);
+		return;
+	}
 
 	event.respondWith(
-		caches.match(cacheKey).then((cached) => {
+		caches.match(request).then((cached) => {
 			const refreshed = fetch(request)
 				.then((response) => {
 					if (response.status === 200 && response.type === 'basic') {
 						const copy = response.clone();
 						caches.open(CACHE_NAME).then((cache) => {
-							cache.put(cacheKey, copy);
+							cache.put(request, copy);
 						});
 					}
 					return response;
