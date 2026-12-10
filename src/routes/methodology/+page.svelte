@@ -237,10 +237,6 @@
 		</table>
 	</div>
 
-	<p class="notice info">
-		<strong>Display only controls.</strong> The theme changes colors only. The same width checkbox
-		copies the front tire width to the rear as a convenience. Neither change affects the estimate.
-	</p>
 </section>
 
 <section class="card" id="algorithm" aria-labelledby="algorithm-heading">
