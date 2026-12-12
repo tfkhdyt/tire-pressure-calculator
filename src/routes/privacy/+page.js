@@ -1,13 +1,14 @@
-export function load() {
+import { ensureLocaleResources } from '#lib/i18n/locale.svelte.js';
+
+export async function load() {
+	await ensureLocaleResources('en', 'privacy');
 	return {
-		title: 'Privacy policy',
-		description:
-			'What this bicycle tire pressure calculator stores on your device, and what it does not collect.',
-		subtitle: 'Plain words about what stays on your device and what is never collected.',
+		pageKey: 'privacy',
+		i18nNamespace: 'privacy',
 		showDesktopTheme: false,
 		nav: [
-			{ href: '/', label: 'Back to the calculator' },
-			{ href: '/methodology', label: 'How and why this calculator works' }
+			{ href: '/', label: 'calculator' },
+			{ href: '/methodology', label: 'methodology' }
 		]
 	};
 }

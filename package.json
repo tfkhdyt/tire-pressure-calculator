@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:build": "node scripts/check-build.mjs",
+    "i18n": "typesafe-i18n --no-watch",
     "deploy": "vite build && wrangler deploy"
   },
   "devDependencies": {
@@ -36,6 +37,7 @@
     "wrangler": "^4.171.0"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.88.0"
+    "@lucide/svelte": "^1.88.0",
+    "typesafe-i18n": "^5.27.1"
   }
 }

@@ -1,13 +1,14 @@
-export function load() {
+import { ensureLocaleResources } from '#lib/i18n/locale.svelte.js';
+
+export async function load() {
+	await ensureLocaleResources('en', 'methodology');
 	return {
-		title: 'How and why this calculator works',
-		description:
-			'Why use this tire pressure calculator, how each input changes the result, and the exact formula behind the estimate.',
-		subtitle: 'A transparent method for tire pressure, shown in full.',
+		pageKey: 'methodology',
+		i18nNamespace: 'methodology',
 		showDesktopTheme: false,
 		nav: [
-			{ href: '/', label: 'Back to the calculator' },
-			{ href: '/privacy', label: 'Privacy policy' }
+			{ href: '/', label: 'calculator' },
+			{ href: '/privacy', label: 'privacy' }
 		]
 	};
 }

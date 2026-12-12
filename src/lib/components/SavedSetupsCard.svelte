@@ -9,16 +9,18 @@
 		readSetupStore,
 		renameSetup,
 		saveSetup,
-		writeSetupStore
+		writeSetupStore,
+		SETUP_NAME_MAX
 	} from '#lib/saved-setups.js';
 	import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
+	import { LL, locale } from '#lib/i18n/i18n-svelte.js';
 
 	let { calc } = $props();
 
 	const STORAGE_MESSAGES = {
-		saved: 'Browser storage is unavailable. The setup was not saved.',
-		renamed: 'Browser storage is unavailable. The setup was not renamed.',
-		deleted: 'Browser storage is unavailable. The setup was not deleted.'
+		saved: 'storageSaved',
+		renamed: 'storageRenamed',
+		deleted: 'storageDeleted'
 	};
 
 	let store = $state(emptySetupStore());
@@ -56,42 +58,55 @@
 	);
 	const selectedSetup = $derived(findSetup(setups, selectedName));
 	const placeholderText = $derived(
-		setups.length === 0 ? 'No saved setups yet' : 'Select a saved setup...'
+		setups.length === 0 ? $LL.setups.selectEmpty() : $LL.setups.selectPlaceholder()
 	);
 	const dialogTitle = $derived(
 		dialogMode === 'delete'
-			? 'Delete setup'
+			? $LL.setups.deleteDialog()
 			: dialogMode === 'rename'
-				? 'Rename setup'
+				? $LL.setups.renameDialog()
 				: dialogMode === 'share'
-					? 'Share setup'
-					: 'Save setup'
+					? $LL.setups.shareDialog()
+					: $LL.setups.saveDialog()
 	);
-	const dialogNameLabel = $derived(dialogMode === 'rename' ? 'New setup name' : 'Setup name');
+	const dialogNameLabel = $derived(
+		dialogMode === 'rename' ? $LL.setups.newSetupName() : $LL.setups.setupName()
+	);
 	const dialogExisting = $derived(findSetup(setups, dialogName));
 	const dialogWillUpdate = $derived(
 		dialogMode === 'save' && Boolean(dialogExisting && dialogExisting === selectedSetup)
 	);
 	const dialogHint = $derived.by(() => {
-		if (dialogMode === 'rename') return 'The new name must not match another saved setup.';
-		if (dialogName.trim() === '') return 'Enter a name to save the current inputs as a new setup.';
-		if (dialogWillUpdate) return 'Saving replaces the stored inputs of this setup.';
-		if (dialogExisting) return 'This name belongs to another saved setup. Choose another name.';
-		return 'Saving creates a new setup.';
+		if (dialogMode === 'rename') return $LL.setups.renameHint();
+		if (dialogName.trim() === '') return $LL.setups.emptyNameHint();
+		if (dialogWillUpdate) return $LL.setups.updateHint();
+		if (dialogExisting) return $LL.setups.conflictHint();
+		return $LL.setups.createHint();
 	});
 	const dialogConfirmLabel = $derived(
-		dialogMode === 'delete' ? 'Delete' : dialogMode === 'rename' ? 'Rename' : 'Save'
+		dialogMode === 'delete'
+			? $LL.setups.delete()
+			: dialogMode === 'rename'
+				? $LL.setups.rename()
+				: $LL.setups.save()
 	);
 
-	function showStatus(message) {
+	function messageText(message) {
+		if (!message) return '';
+		if (typeof message === 'string') return $LL.setups.messages[message]();
+		return $LL.setups.messages[message.key](message.values ?? {});
+	}
+
+	function showStatus(key, values = {}) {
+		const message = { key, values };
 		status = message;
 		window.setTimeout(() => {
 			if (status === message) status = '';
 		}, 3000);
 	}
 
-	function setDialogError(message) {
-		dialogError = message;
+	function setDialogError(key, values = {}) {
+		dialogError = key ? { key, values } : '';
 	}
 
 	function findSelected() {
@@ -133,13 +148,13 @@
 		calc.shareCodeError = '';
 		const code = extractShareCode(codeInput);
 		if (code === '') {
-			codeError = 'Paste a Share code or link.';
+			codeError = 'pasteRequired';
 			return;
 		}
 
 		const setup = decodeShareCode(code);
 		if (!setup) {
-			codeError = 'This Share code is not valid. Check that you copied all of it.';
+			codeError = 'invalidShareCode';
 			return;
 		}
 
@@ -148,7 +163,7 @@
 		calc.sharedSetup = setup;
 		calc.applySetup(setup, { showMissing: false });
 		if (detailsEl) detailsEl.open = true;
-		showStatus('Share code loaded.');
+		showStatus('codeLoaded');
 	}
 
 	function openDialog(mode, name) {
@@ -165,11 +180,12 @@
 			const link = calc.shareUrlForSetup(
 				setup,
 				window.location.origin,
-				window.location.pathname
+				window.location.pathname,
+				$locale
 			);
 			if (!code || !link) {
 				dialogMode = '';
-				showStatus('This setup cannot be shared. Check its values.');
+				showStatus('cannotShare');
 				return;
 			}
 			shareCode = formatShareCode(code);
@@ -241,31 +257,31 @@
 				await navigator.clipboard.writeText(text);
 				dialogStatus = message;
 			} catch (error) {
-				dialogStatus = 'Copy failed.';
+				dialogStatus = 'copyFailed';
 			}
 		} else {
-			dialogStatus = 'Clipboard is not available.';
+			dialogStatus = 'clipboardUnavailable';
 		}
 	}
 
 	function save() {
 		const name = dialogName.trim();
 		if (name === '') {
-			setDialogError('Enter a name for this setup.');
+			setDialogError('nameRequired');
 			dialogInput?.focus();
 			return;
 		}
 
 		const lengthError = nameError(name);
 		if (lengthError) {
-			setDialogError(lengthError);
+			setDialogError(lengthError, { max: SETUP_NAME_MAX });
 			dialogInput?.focus();
 			return;
 		}
 
 		if (!calc.canSave) {
 			closeDialog();
-			showStatus('Fix the invalid inputs before saving.');
+			showStatus('invalidInputs');
 			calc.submit();
 			focusFirstInvalid();
 			return;
@@ -274,7 +290,7 @@
 		const existing = findSetup(store.setups, name);
 		const updating = Boolean(existing && existing === selectedSetup);
 		if (existing && !updating) {
-			setDialogError('A setup named "' + name + '" already exists. Choose another name.');
+			setDialogError('duplicateName', { name });
 			dialogInput?.focus();
 			return;
 		}
@@ -292,7 +308,7 @@
 		selectedName = name;
 		calc.sharedSetup = null;
 		closeDialog();
-		showStatus(updating ? 'Setup "' + name + '" updated.' : 'Setup "' + name + '" saved.');
+		showStatus(updating ? 'updated' : 'saved', { name });
 	}
 
 	function load() {
@@ -300,7 +316,7 @@
 		if (!setup) return;
 		calc.sharedSetup = null;
 		calc.applySetup(setup);
-		showStatus('Setup "' + setup.name + '" loaded.');
+		showStatus('loaded', { name: setup.name });
 	}
 
 	function startSave() {
@@ -321,27 +337,27 @@
 
 		const name = dialogName.trim();
 		if (name === '') {
-			setDialogError('Enter a new name for this setup.');
+			setDialogError('newNameRequired');
 			dialogInput?.focus();
 			return;
 		}
 
 		const lengthError = nameError(name);
 		if (lengthError) {
-			setDialogError(lengthError);
+			setDialogError(lengthError, { max: SETUP_NAME_MAX });
 			dialogInput?.focus();
 			return;
 		}
 
 		if (name.toLowerCase() === setup.name.toLowerCase()) {
 			closeDialog();
-			showStatus('The name is unchanged.');
+			showStatus('unchanged');
 			return;
 		}
 
 		const target = findSetup(store.setups, name);
 		if (target && target !== setup) {
-			setDialogError('A setup named "' + name + '" already exists. Choose another name.');
+			setDialogError('duplicateName', { name });
 			dialogInput?.focus();
 			return;
 		}
@@ -354,7 +370,7 @@
 
 		selectedName = name;
 		closeDialog();
-		showStatus('Setup renamed to "' + name + '".');
+		showStatus('renamed', { name });
 	}
 
 	function startDelete() {
@@ -373,7 +389,7 @@
 
 		selectedName = '';
 		closeDialog();
-		showStatus('Setup deleted.');
+		showStatus('deleted');
 	}
 
 	function addShared() {
@@ -383,7 +399,7 @@
 		const existing = findSetup(store.setups, setup.name);
 		if (existing) {
 			openDialog('save', setup.name);
-			setDialogError('A setup named "' + setup.name + '" already exists. Choose another name.');
+			setDialogError('duplicateName', { name: setup.name });
 			return;
 		}
 
@@ -395,7 +411,7 @@
 
 		selectedName = setup.name;
 		calc.sharedSetup = null;
-		showStatus('Setup "' + setup.name + '" saved.');
+		showStatus('saved', { name: setup.name });
 	}
 
 	export function reset() {
@@ -410,11 +426,11 @@
 </script>
 
 <details class="card saved-setup-card" bind:this={detailsEl}>
-	<summary><h2>Saved setups</h2></summary>
+	<summary><h2>{$LL.setups.title()}</h2></summary>
 	<div class="saved-setup-card-body">
 		{#if calc.sharedSetup}
 			<div class="notice info shared-setup-notice">
-				<p>Shared setup "{calc.sharedSetup.name}" loaded.</p>
+				<p>{$LL.setups.sharedLoaded({ name: calc.sharedSetup.name })}</p>
 				<button type="button" class="btn" id="addSharedSetupBtn" onclick={addShared}>
 					<Save
 						class="btn-icon"
@@ -423,19 +439,19 @@
 						aria-hidden="true"
 						focusable="false"
 					/>
-					Add to saved setups
+					{$LL.setups.addShared()}
 				</button>
 			</div>
 		{/if}
 
 		<form class="share-code-load" autocomplete="off" onsubmit={loadFromCode}>
 			<div class="field">
-				<label for="shareCodeInput">Load from Share code</label>
+				<label for="shareCodeInput">{$LL.setups.loadFromCode()}</label>
 				<input
 					type="text"
 					id="shareCodeInput"
 					bind:value={codeInput}
-					placeholder="Paste a code or link"
+					placeholder={$LL.setups.pastePlaceholder()}
 					autocomplete="off"
 					aria-describedby="hint-shareCodeInput err-shareCodeInput"
 					aria-invalid={codeError ? 'true' : undefined}
@@ -443,20 +459,20 @@
 					oninput={() => (codeError = '')}
 				/>
 				<span class="hint" id="hint-shareCodeInput">
-					Paste a code from another rider, or the full link.
+					{$LL.setups.pasteHint()}
 				</span>
 				<span class="field-error" id="err-shareCodeInput" aria-live="polite">
-					{codeError}
+					{messageText(codeError)}
 				</span>
 			</div>
 
 			<div class="toolbar">
-				<button type="submit" class="btn" id="loadShareCodeBtn">Load code</button>
+				<button type="submit" class="btn" id="loadShareCodeBtn">{$LL.setups.loadCode()}</button>
 			</div>
 		</form>
 
 		<div class="field">
-			<label for="setupSelect">Saved setups</label>
+			<label for="setupSelect">{$LL.setups.title()}</label>
 			<select
 				id="setupSelect"
 				form="calc-form"
@@ -472,7 +488,7 @@
 		</div>
 
 		<span class="hint saved-setup-save-hint" id="hint-saveSetup">
-			Saved setups stay in this browser. When you select a saved setup, Save starts with its name.
+			{$LL.setups.savedHint()}
 		</span>
 
 		<div class="toolbar saved-setup-actions">
@@ -486,7 +502,7 @@
 				onclick={startSave}
 			>
 				<Save class="btn-icon" size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
-				Save
+				{$LL.setups.save()}
 			</button>
 			<button type="button" class="btn" id="loadSetupBtn" disabled={!hasSelection} onclick={load}>
 				<FolderOpen
@@ -496,7 +512,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Load
+				{$LL.setups.load()}
 			</button>
 			<button
 				type="button"
@@ -513,7 +529,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Share
+				{$LL.setups.share()}
 			</button>
 			<button
 				type="button"
@@ -530,7 +546,7 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Rename
+				{$LL.setups.rename()}
 			</button>
 			<button
 				type="button"
@@ -547,12 +563,12 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Delete
+				{$LL.setups.delete()}
 			</button>
 		</div>
 
 		<p class="status-msg saved-setup-status" id="setupStatus" role="status" aria-live="polite">
-			{status}
+			{messageText(status)}
 		</p>
 	</div>
 </details>
@@ -569,11 +585,11 @@
 
 			{#if dialogMode === 'share'}
 				<p class="saved-setup-dialog-text">
-					Share "{selectedSetup?.name}" with this code. The code holds the setup and does not expire.
+					{$LL.setups.shareText({ name: selectedSetup?.name })}
 				</p>
 
 				<div class="field">
-					<label for="shareCode">Share code</label>
+					<label for="shareCode">{$LL.setups.shareCode()}</label>
 					<input
 						type="text"
 						id="shareCode"
@@ -582,7 +598,7 @@
 						value={shareCode}
 						aria-describedby="hint-shareCode"
 					/>
-					<span class="hint" id="hint-shareCode">Anyone with this code can load the setup.</span>
+					<span class="hint" id="hint-shareCode">{$LL.setups.anyoneWithCode()}</span>
 				</div>
 
 				<div class="toolbar saved-setup-dialog-actions">
@@ -590,7 +606,7 @@
 						type="button"
 						class="btn"
 						id="copyShareCodeBtn"
-						onclick={() => copy(shareCode, 'Share code copied.')}
+						onclick={() => copy(shareCode, 'codeCopied')}
 					>
 						<Copy
 							class="btn-icon"
@@ -599,13 +615,13 @@
 							aria-hidden="true"
 							focusable="false"
 						/>
-						Copy code
+						{$LL.setups.copyCode()}
 					</button>
 				</div>
 
 				<!-- The id avoids "share" and "link" because ad blocker cosmetic filters hide such elements. -->
 				<div class="field">
-					<label for="setupUrl">Share link</label>
+					<label for="setupUrl">{$LL.setups.shareLink()}</label>
 					<input
 						type="text"
 						id="setupUrl"
@@ -620,7 +636,7 @@
 						type="button"
 						class="btn"
 						id="copyShareLinkBtn"
-						onclick={() => copy(shareLink, 'Share link copied.')}
+						onclick={() => copy(shareLink, 'linkCopied')}
 					>
 						<Copy
 							class="btn-icon"
@@ -629,22 +645,22 @@
 							aria-hidden="true"
 							focusable="false"
 						/>
-						Copy link
+						{$LL.setups.copyLink()}
 					</button>
 					<button type="button" class="btn" id="closeShareDialogBtn" onclick={closeDialog}>
-						Close
+						{$LL.setups.close()}
 					</button>
 				</div>
 
 				<p class="status-msg share-dialog-status" role="status" aria-live="polite">
-					{dialogStatus}
+					{messageText(dialogStatus)}
 				</p>
 			{:else if dialogMode === 'delete'}
 				<p class="saved-setup-dialog-text">
-					Delete setup "{selectedSetup?.name}"? This cannot be undone.
+					{$LL.setups.deleteText({ name: selectedSetup?.name })}
 				</p>
 				<span class="field-error" id="err-setupDialogName" aria-live="polite">
-					{dialogError}
+					{messageText(dialogError)}
 				</span>
 			{:else}
 				<div class="field">
@@ -654,7 +670,7 @@
 						id="setupDialogName"
 						bind:this={dialogInput}
 						maxlength="60"
-						placeholder="For example: Gravel, dry road"
+						placeholder={$LL.setups.nameExample()}
 						aria-describedby={dialogError
 							? 'err-setupDialogName'
 							: 'hint-setupDialogName err-setupDialogName'}
@@ -667,7 +683,7 @@
 						<span class="hint" id="hint-setupDialogName">{dialogHint}</span>
 					{/if}
 					<span class="field-error" id="err-setupDialogName" aria-live="polite">
-						{dialogError}
+						{messageText(dialogError)}
 					</span>
 				</div>
 			{/if}
@@ -678,7 +694,7 @@
 						{dialogConfirmLabel}
 					</button>
 					<button type="button" class="btn" id="cancelSetupDialogBtn" onclick={closeDialog}>
-						Cancel
+						{$LL.setups.cancel()}
 					</button>
 				</div>
 			{/if}

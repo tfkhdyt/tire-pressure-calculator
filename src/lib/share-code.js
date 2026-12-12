@@ -1,4 +1,8 @@
-import { NUMBER_RULES, SELECT_OPTIONS } from '#lib/calculator/fields.js';
+import {
+	NUMBER_RULES,
+	SELECT_OPTIONS,
+	normalizeNumberInput
+} from '#lib/calculator/fields.js';
 import { SETUP_NAME_MAX } from '#lib/saved-setups.js';
 
 const VERSION = 1;
@@ -118,7 +122,7 @@ function readUint16(bytes, offset) {
  */
 function packNumber(key, raw) {
 	const rule = NUMBER_RULES[key];
-	const text = String(raw ?? '').trim();
+	const text = normalizeNumberInput(raw);
 	if (text === '') return null;
 
 	const value = Number(text);

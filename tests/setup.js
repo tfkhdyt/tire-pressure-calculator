@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/svelte';
+import { resetLocaleForTests } from '#lib/i18n/locale.svelte.js';
 
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
 	window.localStorage.clear();
 	document.documentElement.removeAttribute('data-theme');
+	resetLocaleForTests();
 });
 
 if (typeof window.matchMedia !== 'function') {

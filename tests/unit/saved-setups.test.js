@@ -181,8 +181,8 @@ describe('saved setup store', () => {
 
 	test('nameError enforces the 60 character limit', () => {
 		expect(nameError('a'.repeat(60))).toBeNull();
-		expect(nameError('a'.repeat(61))).toMatch(/60 characters or fewer/);
-		expect(nameError('   ')).toMatch(/Enter a name/);
+		expect(nameError('a'.repeat(61))).toBe('nameTooLong');
+		expect(nameError('   ')).toBe('nameRequired');
 	});
 
 	test('emptySetupStore returns a fresh version 1 store', () => {

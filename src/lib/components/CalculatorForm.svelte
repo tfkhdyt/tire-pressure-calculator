@@ -3,6 +3,8 @@
 	import { Calculator, Eraser } from '@lucide/svelte';
 	import Field from './Field.svelte';
 	import { FIELD_META, SELECT_OPTIONS } from '#lib/calculator/fields.js';
+	import { localizedOptions, validationMessage } from '#lib/calculator/text.js';
+	import { LL, locale } from '#lib/i18n/i18n-svelte.js';
 
 	let { calc, onclear } = $props();
 
@@ -25,89 +27,89 @@
 	onchange={(event) => calc.onInput(event.target.id)}
 >
 	<section class="card">
-		<h2>Bicycle and Road Setup</h2>
+		<h2>{$LL.form.title()}</h2>
 		<div class="grid-2">
-			<h3 class="group-heading">Load and bike</h3>
+			<h3 class="group-heading">{$LL.form.loadAndBike()}</h3>
 
 			<Field
 				id="totalWeight"
-				label={FIELD_META.totalWeight.label}
-				help={FIELD_META.totalWeight.help}
-				tip={FIELD_META.totalWeight.tip}
-				hint={FIELD_META.totalWeight.hint}
+				label={$LL.fields.totalWeight.label()}
+				help={$LL.fields.totalWeight.help()}
+				tip={$LL.fields.totalWeight.tip()}
+				hint={$LL.fields.totalWeight.hint()}
 				required
 				type="number"
 				min={FIELD_META.totalWeight.min}
 				max={FIELD_META.totalWeight.max}
 				step={FIELD_META.totalWeight.step}
-				placeholder={FIELD_META.totalWeight.placeholder}
+				placeholder={$LL.fields.totalWeight.placeholder()}
 				inputmode={FIELD_META.totalWeight.inputmode}
 				bind:value={calc.values.totalWeight}
 				invalid={calc.isInvalid('totalWeight', true)}
-				error={calc.errors.totalWeight ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.totalWeight)}
 			/>
 
 			<Field
 				id="bikeType"
-				label={FIELD_META.bikeType.label}
-				tip={FIELD_META.bikeType.tip}
+				label={$LL.fields.bikeType.label()}
+				tip={$LL.fields.bikeType.tip()}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.bikeType}
+				placeholder={$LL.common.select()}
+				options={localizedOptions($LL, 'bikeType', SELECT_OPTIONS.bikeType)}
 				bind:value={calc.values.bikeType}
 				invalid={calc.isInvalid('bikeType', true)}
-				error={calc.errors.bikeType ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.bikeType)}
 			/>
 
 			<Field
 				id="wheelSize"
-				label={FIELD_META.wheelSize.label}
-				tip={FIELD_META.wheelSize.tip}
+				label={$LL.fields.wheelSize.label()}
+				tip={$LL.fields.wheelSize.tip()}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.wheelSize}
+				placeholder={$LL.common.select()}
+				options={localizedOptions($LL, 'wheelSize', SELECT_OPTIONS.wheelSize)}
 				bind:value={calc.values.wheelSize}
 				invalid={calc.isInvalid('wheelSize', true)}
-				error={calc.errors.wheelSize ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.wheelSize)}
 			/>
 
 			<Field
 				id="rimInternalWidth"
-				label={FIELD_META.rimInternalWidth.label}
-				help={FIELD_META.rimInternalWidth.help}
-				tip={FIELD_META.rimInternalWidth.tip}
-				hint={FIELD_META.rimInternalWidth.hint}
+				label={$LL.fields.rimInternalWidth.label()}
+				help={$LL.fields.rimInternalWidth.help()}
+				tip={$LL.fields.rimInternalWidth.tip()}
+				hint={$LL.fields.rimInternalWidth.hint()}
 				type="number"
 				min={FIELD_META.rimInternalWidth.min}
 				max={FIELD_META.rimInternalWidth.max}
 				step={FIELD_META.rimInternalWidth.step}
-				placeholder={FIELD_META.rimInternalWidth.placeholder}
+				placeholder={$LL.fields.rimInternalWidth.placeholder()}
 				inputmode={FIELD_META.rimInternalWidth.inputmode}
 				bind:value={calc.values.rimInternalWidth}
 				invalid={calc.isInvalid('rimInternalWidth', false)}
-				error={calc.errors.rimInternalWidth ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.rimInternalWidth)}
 			/>
 
-			<h3 class="group-heading">Tires</h3>
+			<h3 class="group-heading">{$LL.form.tires()}</h3>
 
 			<Field
 				id="tireWidthFront"
 				label={calc.sameTireWidth
-					? FIELD_META.tireWidthFront.label
-					: FIELD_META.tireWidthFront.labelWhenSplit}
-				help={FIELD_META.tireWidthFront.help}
-				tip={FIELD_META.tireWidthFront.tip}
-				hint={FIELD_META.tireWidthFront.hint}
+					? $LL.fields.tireWidthFront.label()
+					: $LL.fields.tireWidthFront.labelWhenSplit()}
+				help={$LL.fields.tireWidthFront.help()}
+				tip={$LL.fields.tireWidthFront.tip()}
+				hint={$LL.fields.tireWidthFront.hint()}
 				required
 				type="number"
 				min={FIELD_META.tireWidthFront.min}
 				max={FIELD_META.tireWidthFront.max}
 				step={FIELD_META.tireWidthFront.step}
-				placeholder={FIELD_META.tireWidthFront.placeholder}
+				placeholder={$LL.fields.tireWidthFront.placeholder()}
 				inputmode={FIELD_META.tireWidthFront.inputmode}
 				bind:value={calc.values.tireWidthFront}
 				invalid={calc.isInvalid('tireWidthFront', true)}
-				error={calc.errors.tireWidthFront ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.tireWidthFront)}
 			>
 				<label class="check-row" for="sameTireWidth">
 					<input
@@ -116,65 +118,65 @@
 						bind:checked={calc.sameTireWidth}
 						onchange={() => calc.onInput('tireWidthRear')}
 					/>
-					Same width front and rear
+					{$LL.form.sameWidth()}
 				</label>
 			</Field>
 
 			{#if !calc.sameTireWidth}
 				<Field
 					id="tireWidthRear"
-					label={FIELD_META.tireWidthRear.label}
-					help={FIELD_META.tireWidthRear.help}
-					tip={FIELD_META.tireWidthRear.tip}
+					label={$LL.fields.tireWidthRear.label()}
+					help={$LL.fields.tireWidthRear.help()}
+					tip={$LL.fields.tireWidthRear.tip()}
 					required
 					type="number"
 					min={FIELD_META.tireWidthRear.min}
 					max={FIELD_META.tireWidthRear.max}
 					step={FIELD_META.tireWidthRear.step}
-					placeholder={FIELD_META.tireWidthRear.placeholder}
+					placeholder={$LL.fields.tireWidthRear.placeholder()}
 					inputmode={FIELD_META.tireWidthRear.inputmode}
 					bind:value={calc.values.tireWidthRear}
 					invalid={calc.isInvalid('tireWidthRear', true)}
-					error={calc.errors.tireWidthRear ?? ''}
+					error={validationMessage($LL, $locale, calc.errors.tireWidthRear)}
 				/>
 			{/if}
 
 			<Field
 				id="tubeType"
-				label={FIELD_META.tubeType.label}
-				tip={FIELD_META.tubeType.tip}
+				label={$LL.fields.tubeType.label()}
+				tip={$LL.fields.tubeType.tip()}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.tubeType}
+				placeholder={$LL.common.select()}
+				options={localizedOptions($LL, 'tubeType', SELECT_OPTIONS.tubeType)}
 				bind:value={calc.values.tubeType}
 				invalid={calc.isInvalid('tubeType', true)}
-				error={calc.errors.tubeType ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.tubeType)}
 			/>
 
-			<h3 class="group-heading">Road and priority</h3>
+			<h3 class="group-heading">{$LL.form.roadAndPriority()}</h3>
 
 			<Field
 				id="surface"
-				label={FIELD_META.surface.label}
-				tip={FIELD_META.surface.tip}
+				label={$LL.fields.surface.label()}
+				tip={$LL.fields.surface.tip()}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.surface}
+				placeholder={$LL.common.select()}
+				options={localizedOptions($LL, 'surface', SELECT_OPTIONS.surface)}
 				bind:value={calc.values.surface}
 				invalid={calc.isInvalid('surface', true)}
-				error={calc.errors.surface ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.surface)}
 			/>
 
 			<Field
 				id="priority"
-				label={FIELD_META.priority.label}
-				tip={FIELD_META.priority.tip}
+				label={$LL.fields.priority.label()}
+				tip={$LL.fields.priority.tip()}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.priority}
+				placeholder={$LL.common.select()}
+				options={localizedOptions($LL, 'priority', SELECT_OPTIONS.priority)}
 				bind:value={calc.values.priority}
 				invalid={calc.isInvalid('priority', true)}
-				error={calc.errors.priority ?? ''}
+				error={validationMessage($LL, $locale, calc.errors.priority)}
 			/>
 		</div>
 
@@ -187,11 +189,11 @@
 					aria-hidden="true"
 					focusable="false"
 				/>
-				Calculate
+				{$LL.form.calculate()}
 			</button>
 			<button type="button" class="btn" id="resetBtn" onclick={onclear}>
 				<Eraser class="btn-icon" size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
-				Clear All
+				{$LL.form.clearAll()}
 			</button>
 		</div>
 	</section>

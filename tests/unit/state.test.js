@@ -47,6 +47,15 @@ describe('calculator state', () => {
 		expect(calc.canCalculate).toBe(false);
 	});
 
+	test('accepts decimal commas and stores canonical decimal points', () => {
+		const calc = makeCalculator();
+		calc.values.totalWeight = '75,5';
+		calc.calculate();
+
+		expect(calc.output.params.totalWeight).toBe(75.5);
+		expect(calc.setupValues().totalWeight).toBe('75.5');
+	});
+
 	test('calculates the worked example', () => {
 		const calc = makeCalculator();
 		calc.calculate();
@@ -63,7 +72,12 @@ describe('calculator state', () => {
 		calc.submit();
 
 		expect(calc.output).toBeNull();
-		expect(calc.errors.totalWeight).toBe('Total weight must be between 35 and 160.');
+		expect(calc.errors.totalWeight).toEqual({
+			key: 'between',
+			field: 'totalWeight',
+			min: 35,
+			max: 160
+		});
 		expect(calc.missing.map((item) => item.key)).toContain('bikeType');
 		expect(calc.firstInvalidKey).toBe('totalWeight');
 	});
@@ -126,6 +140,15 @@ describe('calculator state', () => {
 		expect(decoded.values.totalWeight).toBe('75');
 	});
 
+	test('a Share link includes the active language outside the Share code', () => {
+		const calc = new CalculatorState();
+		const url = new URL(calc.shareUrlForSetup(SHARED_SETUP, 'https://example.test', '/', 'id'));
+
+		expect(url.searchParams.get('lang')).toBe('id');
+		const decoded = decodeShareCode(url.searchParams.get('s'));
+		expect(decoded.name).toBe('Worked example');
+	});
+
 	test('a split width Share code sets the same width state', () => {
 		const calc = new CalculatorState();
 		const setup = {
@@ -145,7 +168,7 @@ describe('calculator state', () => {
 		const calc = new CalculatorState();
 		calc.loadFromSearch('?s=NOPE');
 
-		expect(calc.shareCodeError).toContain('not valid');
+		expect(calc.shareCodeError).toBe('invalidShareCode');
 		expect(calc.sharedSetup).toBeNull();
 		expect(calc.output).toBeNull();
 		expect(calc.showMissing).toBe(false);
