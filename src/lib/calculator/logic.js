@@ -172,48 +172,30 @@ export function calculate(p) {
 	};
 }
 
-import { formatNumber } from '#lib/i18n/format.js';
-
 /**
  * Format a pressure in psi.
  * @param {number} psi
- * @param {string} [locale]
  * @returns {string}
  */
-export function formatPressure(psi, locale = 'en') {
-	return formatNumber(Math.round(psi), locale) + ' psi';
+export function formatPressure(psi) {
+	return Math.round(psi) + ' psi';
 }
 
 /**
  * Format the secondary bar label shown below the main value.
  * @param {number} psi
- * @param {string} [locale]
  * @returns {string}
  */
-export function formatSecondaryPressure(psi, locale = 'en') {
-	return (
-		formatNumber(psi * 0.0689476, locale, {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2
-		}) + ' bar'
-	);
+export function formatSecondaryPressure(psi) {
+	return (psi * 0.0689476).toFixed(2) + ' bar';
 }
 
 /**
  * Format a pressure range in psi.
  * @param {number} lowPsi
  * @param {number} highPsi
- * @param {string} [locale]
- * @param {string} [rangeWord]
  * @returns {string}
  */
-export function formatRange(lowPsi, highPsi, locale = 'en', rangeWord = 'to') {
-	return (
-		formatNumber(Math.round(lowPsi), locale) +
-		' ' +
-		rangeWord +
-		' ' +
-		formatNumber(Math.round(highPsi), locale) +
-		' psi'
-	);
+export function formatRange(lowPsi, highPsi) {
+	return Math.round(lowPsi) + ' to ' + Math.round(highPsi) + ' psi';
 }

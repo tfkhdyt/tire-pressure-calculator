@@ -1,6 +1,5 @@
 <script>
 	import { tooltip, toggleTip } from '#lib/tooltip.svelte.js';
-	import { LL, locale } from '#lib/i18n/i18n-svelte.js';
 
 	let {
 		id,
@@ -26,15 +25,12 @@
 		[hint ? `hint-${id}` : '', tip ? `tip-${id}` : ''].filter(Boolean).join(' ')
 	);
 	const open = $derived(tooltip.open === id);
-	const inputType = $derived(
-		type === 'number' && ($locale === 'id' || String(value).includes(',')) ? 'text' : type
-	);
 </script>
 
 <div class="field">
 	<div class="label-row">
 		<label for={id}>
-			{label}{#if required}<span class="req" aria-hidden="true">*</span><span class="visually-hidden">{$LL.common.required()}</span>{/if}
+			{label}{#if required}<span class="req" aria-hidden="true">*</span><span class="visually-hidden">{' (required)'}</span>{/if}
 		</label>
 		{#if tip}
 			<span class="tip-wrap" class:open>
@@ -49,7 +45,7 @@
 						toggleTip(id);
 					}}
 				>
-					<span aria-hidden="true">?</span><span class="visually-hidden">{$LL.common.helpFor({ label: help || label })}</span>
+					<span aria-hidden="true">?</span><span class="visually-hidden">Help for {help || label}</span>
 				</button>
 				<span class="tip-bubble" id="tip-{id}" role="tooltip">{tip}</span>
 			</span>
@@ -58,7 +54,7 @@
 
 	{#if type === 'number'}
 		<input
-			type={inputType}
+			type="number"
 			id={id}
 			bind:value
 			{inputmode}

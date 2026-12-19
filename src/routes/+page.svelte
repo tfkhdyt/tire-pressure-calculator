@@ -1,11 +1,9 @@
 <script>
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import CalculatorForm from '#lib/components/CalculatorForm.svelte';
 	import ResultsPanel from '#lib/components/ResultsPanel.svelte';
 	import SavedSetupsCard from '#lib/components/SavedSetupsCard.svelte';
 	import { createCalculatorState } from '#lib/calculator/state.svelte.js';
-	import { urlWithoutShareCode } from '#lib/i18n/url.js';
 	import '#lib/styles/calculator.css';
 
 	const calc = createCalculatorState();
@@ -18,13 +16,8 @@
 	function clearAll() {
 		calc.clearAll();
 		savedSetupsCard?.reset();
-		if (window.location.search) {
-			void goto(urlWithoutShareCode(window.location.href), {
-				replaceState: true,
-				noScroll: true,
-				keepFocus: true,
-				shallow: true
-			});
+		if (window.history.replaceState && window.location.search) {
+			window.history.replaceState({}, '', window.location.pathname);
 		}
 	}
 </script>

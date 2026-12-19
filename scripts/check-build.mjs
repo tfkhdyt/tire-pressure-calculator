@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,21 +22,6 @@ const EXPECTED_NAV = {
 	'index.html': ['/methodology', '/privacy'],
 	'methodology.html': ['/', '/privacy'],
 	'privacy.html': ['/', '/methodology']
-};
-const EXPECTED_TITLES = {
-	'index.html': 'Bicycle Tire Pressure Calculator',
-	'methodology.html': 'How and why this calculator works',
-	'privacy.html': 'Privacy policy'
-};
-const INDONESIAN_MARKERS = [
-	'Kalkulator Tekanan Ban Sepeda',
-	'Alasan menggunakan kalkulator ini',
-	'Ringkasnya'
-];
-const EXPECTED_CONTENT = {
-	'index.html': [],
-	'methodology.html': ['What pressure fits the load', 'SILCA, Tire Pressure Calculator Explained'],
-	'privacy.html': ['No account or sign in is needed.', 'mailto:taufik@hidayat.dev']
 };
 
 function fail(message) {
@@ -96,18 +81,6 @@ for (const page of PAGES) {
 	if (!html.includes('id="theme-color"')) {
 		fail(page + ' is missing the theme color meta tag');
 	}
-	if (!html.includes('<html lang="en">')) {
-		fail(page + ' must have an English prerendered language');
-	}
-	if (!html.includes('<title>' + EXPECTED_TITLES[page] + '</title>')) {
-		fail(page + ' is missing its English prerendered title');
-	}
-	if (html.includes('static.cloudflareinsights.com')) {
-		fail(page + ' still loads Cloudflare Web Analytics');
-	}
-	for (const content of EXPECTED_CONTENT[page]) {
-		if (!html.includes(content)) fail(page + ' is missing prerendered content: ' + content);
-	}
 	if (!html.includes('apple-touch-icon')) {
 		fail(page + ' is missing the apple touch icon');
 	}
@@ -148,20 +121,6 @@ for (const page of PAGES) {
 }
 
 const sw = read('sw.js');
-const chunkDirectory = join(build, '_app', 'immutable', 'chunks');
-const chunkFiles = readdirSync(chunkDirectory)
-	.filter((file) => file.endsWith('.js'))
-	.map((file) => ({ file, text: readFileSync(join(chunkDirectory, file), 'utf8') }));
-for (const marker of INDONESIAN_MARKERS) {
-	const chunk = chunkFiles.find((file) => file.text.includes(marker));
-	if (!chunk) {
-		fail('missing Indonesian catalog content: ' + marker);
-		continue;
-	}
-	const path = '_app/immutable/chunks/' + chunk.file;
-	if (!sw.includes(path)) fail('sw.js does not precache ' + path);
-}
-
 for (const entry of ['./', 'methodology', 'privacy']) {
 	if (!sw.includes(entry)) {
 		fail('sw.js does not precache ' + entry);
@@ -174,8 +133,4 @@ if (failures.length > 0) {
 	process.exit(1);
 }
 
-console.log(
-	'Build checks passed: ' +
-		PAGES.length +
-		' English pages, Indonesian catalogs, manifest, icons, offline entries, and local links.'
-);
+console.log('Build checks passed: ' + PAGES.length + ' pages, manifest, icons, service worker, and local links.');

@@ -130,14 +130,14 @@ export function findSetup(setups, name) {
 
 /**
  * @param {string} name
- * @returns {'nameRequired' | 'nameTooLong' | null}
+ * @returns {string | null}
  */
 export function nameError(name) {
 	if (typeof name !== 'string' || name.trim() === '') {
-		return 'nameRequired';
+		return 'Enter a name for this setup.';
 	}
 	if (name.trim().length > SETUP_NAME_MAX) {
-		return 'nameTooLong';
+		return 'Use ' + SETUP_NAME_MAX + ' characters or fewer for the name.';
 	}
 	return null;
 }

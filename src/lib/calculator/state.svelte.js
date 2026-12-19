@@ -5,7 +5,6 @@ import {
 	FIELD_ORDER,
 	NUMBER_RULES,
 	REQUIRED_FIELDS,
-	normalizeNumberInput,
 	sanitizeValue
 } from '#lib/calculator/fields.js';
 import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
@@ -28,7 +27,7 @@ export class CalculatorState {
 
 	/**
 	 * Validate the four numeric fields.
-	 * @returns {{ numbers: Record<string, number | null>, errors: Record<string, { key: string, field: string, min: number, max: number }> }}
+	 * @returns {{ numbers: Record<string, number | null>, errors: Record<string, string> }}
 	 */
 	validateNumbers() {
 		const errors = {};
@@ -40,17 +39,17 @@ export class CalculatorState {
 				continue;
 			}
 
-			const raw = normalizeNumberInput(this.values[key]);
+			const raw = String(this.values[key] ?? '').trim();
 			if (raw === '') {
 				numbers[key] = null;
 				continue;
 			}
 
 			const rule = NUMBER_RULES[key];
-			const parsed = Number(raw);
+			const parsed = parseFloat(raw);
 			if (!Number.isFinite(parsed) || parsed < rule.min || parsed > rule.max) {
 				numbers[key] = null;
-				errors[key] = { key: 'between', field: key, min: rule.min, max: rule.max };
+				errors[key] = rule.label + ' must be between ' + rule.min + ' and ' + rule.max + '.';
 				continue;
 			}
 			numbers[key] = parsed;
@@ -61,8 +60,8 @@ export class CalculatorState {
 
 	/**
 	 * List the required fields that are still blank.
-	 * @param {Record<string, { key: string }>} errors
-	 * @returns {Array<{ key: string, combinedWidth?: boolean }>}
+	 * @param {Record<string, string>} errors
+	 * @returns {Array<{ key: string, label: string }>}
 	 */
 	missingRequired(errors) {
 		return REQUIRED_FIELDS.filter((item) => {
@@ -71,7 +70,8 @@ export class CalculatorState {
 			return String(this.values[item.key] ?? '').trim() === '';
 		}).map((item) => ({
 			key: item.key,
-			combinedWidth: this.sameTireWidth && item.key === 'tireWidthFront'
+			label:
+				this.sameTireWidth && item.key === 'tireWidthFront' ? 'Tire width (mm)' : item.label
 		}));
 	}
 
@@ -214,7 +214,7 @@ export class CalculatorState {
 
 		const setup = decodeShareCode(code);
 		if (!setup) {
-			this.shareCodeError = 'invalidShareCode';
+			this.shareCodeError = 'This Share code is not valid. Check that you copied all of it.';
 			return;
 		}
 
@@ -227,10 +227,9 @@ export class CalculatorState {
 	 * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} setup
 	 * @param {string} origin
 	 * @param {string} pathname
-	 * @param {'en' | 'id'} [locale]
 	 * @returns {string | null}
 	 */
-	shareUrlForSetup(setup, origin, pathname, locale) {
+	shareUrlForSetup(setup, origin, pathname) {
 		const code = encodeShareCode(setup);
 		if (!code) return null;
 
@@ -238,19 +237,14 @@ export class CalculatorState {
 			origin && origin !== 'null'
 				? origin + pathname
 				: window.location.href.split('?')[0];
-		const params = new URLSearchParams({ s: code });
-		if (locale) params.set('lang', locale);
-		return baseUrl + '?' + params.toString();
+		return baseUrl + '?s=' + code;
 	}
 
 	/** @returns {Record<string, string>} */
 	setupValues() {
 		const values = {};
 		for (const key of ALL_KEYS) {
-			values[key] =
-				key in NUMBER_RULES
-					? normalizeNumberInput(this.values[key])
-					: String(this.values[key] ?? '').trim();
+			values[key] = String(this.values[key] ?? '').trim();
 		}
 		return values;
 	}

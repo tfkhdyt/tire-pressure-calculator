@@ -268,9 +268,7 @@ describe('saved setup management', () => {
 		expect(code).toContain('-');
 		expect(link).toContain('?s=');
 
-		const shareUrl = new URL(link);
-		expect(shareUrl.searchParams.get('lang')).toBe('en');
-		const decoded = decodeShareCode(shareUrl.searchParams.get('s'));
+		const decoded = decodeShareCode(link.split('?s=')[1]);
 		expect(decoded.name).toBe('Alpha');
 		expect(decoded.values.totalWeight).toBe('75');
 		expect(decoded.values.bikeType).toBe('gravel');
