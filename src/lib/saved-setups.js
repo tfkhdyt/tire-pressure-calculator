@@ -1,3 +1,7 @@
+import { ALL_KEYS, inferTireWidthMode } from '#lib/calculator/fields.js';
+
+export { ALL_KEYS };
+
 /**
  * The storage key keeps its old value so saved data from earlier versions
  * still loads. The stored shape now uses `setups`, and old `presets` data is
@@ -7,23 +11,14 @@ export const SETUPS_KEY = 'presets';
 export const SETUP_VERSION = 1;
 export const SETUP_NAME_MAX = 60;
 
-export const ALL_KEYS = [
-	'totalWeight',
-	'bikeType',
-	'wheelSize',
-	'rimInternalWidth',
-	'tireWidthFront',
-	'tireWidthRear',
-	'tubeType',
-	'surface',
-	'priority'
-];
-
 /**
  * @typedef {object} SavedSetup
  * @property {string} name
  * @property {Record<string, string>} values
  * @property {boolean} sameTireWidth
+ * @property {'nominal' | 'measured'} tireWidthMode
+ * @property {'mm' | 'in'} tireWidthUnit
+ * @property {boolean} [legacyPriority] True when a removed protection priority was mapped.
  *
  * @typedef {object} SetupStore
  * @property {number} version
@@ -71,16 +66,37 @@ export function sanitizeSetupStore(raw) {
 
 		const values = {};
 		const sourceValues = item.values && typeof item.values === 'object' ? item.values : {};
+		let legacyPriority = false;
 		for (const k of ALL_KEYS) {
-			values[k] = typeof sourceValues[k] === 'string' ? sourceValues[k] : '';
+			let value = typeof sourceValues[k] === 'string' ? sourceValues[k] : '';
+			if (k === 'tubeType' && (value === 'tpu_gravel' || value === 'tpu_light')) {
+				value = 'tpu';
+			}
+			if (k === 'priority' && value === 'protection') {
+				value = 'balanced';
+				legacyPriority = true;
+			}
+			if (k === 'conditions' && value === '') {
+				value = 'mixed';
+			}
+			values[k] = value;
 		}
 
 		seen[key] = true;
-		store.setups.push({
+		const setup = {
 			name,
 			values,
-			sameTireWidth: item.sameTireWidth === true
-		});
+			sameTireWidth: item.sameTireWidth === true,
+			tireWidthMode:
+				item.tireWidthMode === 'nominal' || item.tireWidthMode === 'measured'
+					? item.tireWidthMode
+					: inferTireWidthMode(values),
+			tireWidthUnit: item.tireWidthUnit === 'in' ? 'in' : 'mm'
+		};
+		if (legacyPriority) {
+			setup.legacyPriority = true;
+		}
+		store.setups.push(setup);
 	}
 
 	store.setups = sortSetups(store.setups);
@@ -110,7 +126,17 @@ export function readSetupStore(storage) {
 export function writeSetupStore(store, storage) {
 	try {
 		const target = storage || globalThis.localStorage;
-		target.setItem(SETUPS_KEY, JSON.stringify(store));
+		const cleanStore = {
+			version: store.version,
+			setups: store.setups.map((setup) => ({
+				name: setup.name,
+				values: Object.assign({}, setup.values),
+				sameTireWidth: setup.sameTireWidth === true,
+				tireWidthMode: setup.tireWidthMode === 'measured' ? 'measured' : 'nominal',
+				tireWidthUnit: setup.tireWidthUnit === 'in' ? 'in' : 'mm'
+			}))
+		};
+		target.setItem(SETUPS_KEY, JSON.stringify(cleanStore));
 		return { ok: true };
 	} catch (error) {
 		return { ok: false };
@@ -144,7 +170,13 @@ export function nameError(name) {
 
 /**
  * @param {SetupStore} store
- * @param {{ name: string, values: Record<string, string>, sameTireWidth: boolean }} setup
+ * @param {{
+ * 	name: string,
+ * 	values: Record<string, string>,
+ * 	sameTireWidth: boolean,
+ * 	tireWidthMode?: 'nominal' | 'measured',
+ * 	tireWidthUnit?: 'mm' | 'in'
+ * }} setup
  * @returns {{ store: SetupStore, outcome: string, replaced: boolean }}
  */
 export function saveSetup(store, setup) {
@@ -153,7 +185,9 @@ export function saveSetup(store, setup) {
 	const copy = {
 		name,
 		values: Object.assign({}, setup.values),
-		sameTireWidth: setup.sameTireWidth === true
+		sameTireWidth: setup.sameTireWidth === true,
+		tireWidthMode: setup.tireWidthMode === 'measured' ? 'measured' : 'nominal',
+		tireWidthUnit: setup.tireWidthUnit === 'in' ? 'in' : 'mm'
 	};
 	const setups = store.setups.slice();
 	if (existing) {
@@ -192,7 +226,9 @@ export function renameSetup(store, selectedName, newName) {
 			return {
 				name,
 				values: Object.assign({}, item.values),
-				sameTireWidth: item.sameTireWidth === true
+				sameTireWidth: item.sameTireWidth === true,
+				tireWidthMode: item.tireWidthMode === 'measured' ? 'measured' : 'nominal',
+				tireWidthUnit: item.tireWidthUnit === 'in' ? 'in' : 'mm'
 			};
 		});
 

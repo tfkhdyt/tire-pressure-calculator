@@ -1,6 +1,6 @@
 # Bicycle Tire Pressure Calculator
 
-This context estimates pressure for the front and rear wheels of a bicycle. It uses the load, wheels, tires, tube system, surface, and the rider's priority.
+This context estimates pressure for the front and rear wheels of a bicycle. It uses the load, wheels, tires, tube system, surface, conditions, and the rider's priority.
 
 ## Language
 
@@ -21,8 +21,20 @@ The distance between the rim walls, given in millimetres. It feeds the **Effecti
 _Avoid_: Rim width, inner rim width
 
 **Tire width**:
-The nominal width of a tire, given in millimetres.
+The nominal width of a tire, given in millimetres or inches. The rider reads it from the sidewall. Choose the nominal tire width input to use it.
 _Avoid_: Tire size, tyre width
+
+**Measured tire width**:
+The width of the mounted tire casing at its widest point, given in millimetres or inches. Choose the measured tire width input to use it. It replaces the rim-width estimate when selected.
+_Avoid_: Real width, actual width
+
+**Tire width input**:
+The choice between the **Tire width** and the **Measured tire width**. Only the selected input is shown and used.
+_Avoid_: Width mode, measurement type
+
+**Tire width unit**:
+The unit for the **Tire width** and **Measured tire width** inputs: millimetres or inches. The estimate uses millimetres.
+_Avoid_: Size unit, measurement unit
 
 **Tube system**:
 The inner tube or tubeless setup inside a tire. It includes the type of rim the tire sits on.
@@ -32,8 +44,12 @@ _Avoid_: Tube type, tire setup
 The road or trail condition the bicycle runs on.
 _Avoid_: Road condition, terrain
 
+**Conditions**:
+The moisture state of the surface: dry, mixed, or wet. It changes the **Recommended pressure**, not the **Minimum safe pressure**.
+_Avoid_: Weather, wetness
+
 **Priority**:
-The rider's main goal for the pressure, such as comfort, efficiency, or protection.
+The rider's main goal for the pressure, such as comfort, a balance, or efficiency.
 _Avoid_: Preference, riding goal
 
 **Total weight**:
@@ -45,8 +61,8 @@ The share of the total weight carried by one wheel.
 _Avoid_: Weight split, axle load
 
 **Effective tire width**:
-The tire width used in the estimate after the rim width is taken into account. It is estimated from the **Tire width** when the rider leaves the rim width blank.
-_Avoid_: Mounted width, measured tire width
+The tire width used in the estimate. It is the **Measured tire width** when that input is selected. Otherwise it is estimated from the **Tire width** and the **Rim internal width**.
+_Avoid_: Mounted width
 
 **Recommended pressure**:
 The target pressure for one wheel. It is the main result of the calculator.
@@ -57,7 +73,7 @@ The band of pressure around the **Recommended pressure** that the estimate allow
 _Avoid_: Tolerance, suggested band
 
 **Minimum safe pressure**:
-The lowest pressure the estimate allows for one wheel. The **Recommended pressure** never falls below it.
+The lowest pressure the estimate allows for one wheel. It uses the base pressure from the **Wheel load**, **Wheel size**, and **Effective tire width**, with a factor for tubeless or tubed systems. The **Recommended pressure** never falls below it.
 _Avoid_: Hard limit, floor, lower bound
 
 **Maximum safe pressure**:

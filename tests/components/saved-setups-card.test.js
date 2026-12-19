@@ -10,21 +10,25 @@ const BASELINE_VALUES = {
 	wheelSize: '622',
 	rimInternalWidth: '22',
 	tireWidthFront: '40',
+	measuredWidthFront: '',
 	tireWidthRear: '40',
+	measuredWidthRear: '',
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
+	conditions: 'dry',
 	priority: 'balanced'
 };
 
 async function fillBaseline(user) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
-	await user.selectOptions(screen.getByLabelText(/Bicycle type and posture/), 'gravel');
-	await user.selectOptions(screen.getByLabelText(/Wheel size/), '622');
+	await user.click(screen.getByRole('radio', { name: /^Gravel/ }));
+	await user.click(screen.getByRole('radio', { name: /^700c/ }));
 	await user.type(screen.getByLabelText(/Rim internal width/), '22');
-	await user.type(screen.getByLabelText(/^Tire width/), '40');
-	await user.selectOptions(screen.getByLabelText(/Tube or tubeless system/), 'tubeless_hooked');
-	await user.selectOptions(screen.getByLabelText(/Road surface/), 'cracked_asphalt');
-	await user.selectOptions(screen.getByLabelText(/Main priority/), 'balanced');
+	await user.type(screen.getByLabelText(/^Tire width \(mm\)/), '40');
+	await user.click(screen.getByRole('radio', { name: /^Tubeless Hooked rim/ }));
+	await user.click(screen.getByRole('radio', { name: /^Worn/ }));
+	await user.click(screen.getByRole('radio', { name: /^Dry$/ }));
+	await user.click(screen.getByRole('radio', { name: /^Balanced/ }));
 }
 
 async function saveAs(user, name) {
@@ -238,6 +242,44 @@ describe('saved setup management', () => {
 
 		expect(await screen.findByRole('option', { name: 'Old setup' })).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Old setup']);
+	});
+
+	test('loading an old setup migrates its values and shows a notice', async () => {
+		const user = userEvent.setup();
+		window.localStorage.setItem(
+			'presets',
+			JSON.stringify({
+				version: 1,
+				setups: [
+					{
+						name: 'Legacy setup',
+						values: {
+							...BASELINE_VALUES,
+							tubeType: 'tpu_gravel',
+							priority: 'protection',
+							conditions: undefined,
+							measuredWidthFront: undefined,
+							measuredWidthRear: undefined
+						},
+						sameTireWidth: true
+					}
+				]
+			})
+		);
+
+		render(Page);
+		await user.selectOptions(screen.getByLabelText('Saved setups'), 'Legacy setup');
+		await user.click(screen.getByRole('button', { name: /^Load$/ }));
+
+		expect(await screen.findByText('Setup Migrated')).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'The protection priority is no longer available. Balanced priority is used.'
+			)
+		).toBeInTheDocument();
+		expect(screen.getByRole('radio', { name: /^TPU tube/ })).toBeChecked();
+		expect(screen.getByRole('radio', { name: /^Mixed$/ })).toBeChecked();
+		expect(screen.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
 	});
 
 	test('Share is disabled until a setup is selected', async () => {

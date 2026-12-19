@@ -1,18 +1,23 @@
 /**
  * @typedef {'gravel' | 'road_aero' | 'hybrid' | 'folding'} BikeType
- * @typedef {'comfort' | 'balanced' | 'efficiency' | 'protection'} Priority
+ * @typedef {'comfort' | 'balanced' | 'efficiency'} Priority
  * @typedef {'cracked_asphalt' | 'smooth_asphalt' | 'deep_holes' | 'rough_gravel'} Surface
- * @typedef {'butyl' | 'tpu_gravel' | 'tpu_light' | 'tubeless_hooked' | 'tubeless_hookless'} TubeType
+ * @typedef {'dry' | 'mixed' | 'wet'} Conditions
+ * @typedef {'butyl' | 'tpu' | 'tubeless_hooked' | 'tubeless_hookless'} TubeType
+ * @typedef {'measured' | 'estimated' | 'given'} WidthSource
  *
  * @typedef {object} CalculatorInput
  * @property {number} totalWeight Total weight in kg.
  * @property {BikeType} bikeType Bicycle type.
  * @property {number} wheelSize Bead seat diameter in mm.
  * @property {number | null} rimInternalWidth Rim internal width in mm, or null when blank.
- * @property {number} tireWidthFront Front tire width in mm.
- * @property {number} tireWidthRear Rear tire width in mm.
+ * @property {number} tireWidthFront Nominal front tire width in mm.
+ * @property {number} tireWidthRear Nominal rear tire width in mm.
+ * @property {number | null} measuredWidthFront Measured front tire width in mm, or null when blank.
+ * @property {number | null} measuredWidthRear Measured rear tire width in mm, or null when blank.
  * @property {TubeType} tubeType Tube or tubeless system.
  * @property {Surface} surface Road surface.
+ * @property {Conditions} conditions Surface conditions.
  * @property {Priority} priority Main priority.
  *
  * @typedef {object} CalculatorResult
@@ -26,7 +31,8 @@
  * @property {number} floorRear
  * @property {string} effWidthFront
  * @property {string} effWidthRear
- * @property {boolean} rimEstimated
+ * @property {WidthSource} widthSourceFront
+ * @property {WidthSource} widthSourceRear
  * @property {string} frontLoad
  * @property {string} rearLoad
  * @property {boolean} hooklessCapped
@@ -42,8 +48,7 @@ export const BIKE_FRONT_SPLIT = {
 export const PRIORITY_FACTOR = {
 	comfort: 1.0,
 	balanced: 1.07,
-	efficiency: 1.14,
-	protection: 1.18
+	efficiency: 1.14
 };
 
 export const SURFACE_FACTOR = {
@@ -53,13 +58,25 @@ export const SURFACE_FACTOR = {
 	rough_gravel: 0.94
 };
 
+export const CONDITION_FACTOR = {
+	dry: 1.0,
+	mixed: 0.95,
+	wet: 0.9
+};
+
 export const TUBE_FACTOR = {
 	butyl: 1.0,
-	tpu_gravel: 0.97,
-	tpu_light: 1.0,
+	tpu: 0.97,
 	tubeless_hooked: 0.91,
 	tubeless_hookless: 0.91
 };
+
+export const FLOOR_FACTOR = {
+	tubeless: 0.9,
+	tubed: 1.0
+};
+
+const HOOKLESS_CAP = 72;
 
 /**
  * Keep a value inside a range.
@@ -70,6 +87,21 @@ export const TUBE_FACTOR = {
  */
 export function clamp(val, min, max) {
 	return Math.min(max, Math.max(min, val));
+}
+
+/**
+ * Build one pressure range around a rounded target.
+ * @param {number} target
+ * @param {number} floor
+ * @param {number} cap
+ * @returns {{ low: number, high: number, capped: boolean }}
+ */
+function buildRange(target, floor, cap) {
+	const band = Math.max(1, Math.round(target * 0.05));
+	const highRaw = target + band;
+	const high = Math.min(cap, highRaw);
+	const low = Math.min(target, Math.max(floor, target - band));
+	return { low, high, capped: high < highRaw };
 }
 
 /**
@@ -89,8 +121,19 @@ export function calculate(p) {
 	const rimFront = rimEstimated ? clamp(p.tireWidthFront * 0.55, 15, 32) : p.rimInternalWidth;
 	const rimRear = rimEstimated ? clamp(p.tireWidthRear * 0.55, 15, 32) : p.rimInternalWidth;
 
-	const effWidthFront = p.tireWidthFront + 0.4 * (rimFront - 0.5 * p.tireWidthFront);
-	const effWidthRear = p.tireWidthRear + 0.4 * (rimRear - 0.5 * p.tireWidthRear);
+	const measuredFront = p.measuredWidthFront ?? null;
+	const measuredRear = p.measuredWidthRear ?? null;
+	const widthFront =
+		measuredFront === null
+			? p.tireWidthFront + 0.4 * (rimFront - 0.5 * p.tireWidthFront)
+			: measuredFront;
+	const widthRear =
+		measuredRear === null
+			? p.tireWidthRear + 0.4 * (rimRear - 0.5 * p.tireWidthRear)
+			: measuredRear;
+
+	const widthSourceFront = measuredFront !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
+	const widthSourceRear = measuredRear !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
 
 	// Reference calibration point: 65 kg gravel, 40 mm on 22 mm rim, 700c -> 30.0 psi front / 33.02 psi rear
 	const refLoadFront = 65 * 0.47;
@@ -100,72 +143,62 @@ export function calculate(p) {
 	const baseFront =
 		30.0 *
 		Math.pow(frontLoadEff / refLoadFront, 0.8) *
-		Math.pow(refWidth / effWidthFront, 1.58) *
+		Math.pow(refWidth / widthFront, 1.58) *
 		Math.pow(refDiameter / p.wheelSize, 0.22);
 
 	const baseRear =
 		30.0 *
 		Math.pow(rearLoadEff / refLoadFront, 0.8) *
-		Math.pow(refWidth / effWidthRear, 1.58) *
+		Math.pow(refWidth / widthRear, 1.58) *
 		Math.pow(refDiameter / p.wheelSize, 0.22);
 
-	const sharedFactor = PRIORITY_FACTOR[p.priority] * SURFACE_FACTOR[p.surface];
+	const sharedFactor =
+		PRIORITY_FACTOR[p.priority] *
+		SURFACE_FACTOR[p.surface] *
+		CONDITION_FACTOR[p.conditions];
 
 	const preTubeFront = baseFront * sharedFactor;
 	const preTubeRear = baseRear * sharedFactor;
 
 	const tubeMult = TUBE_FACTOR[p.tubeType];
-
-	let targetFront = preTubeFront * tubeMult;
-	let targetRear = preTubeRear * tubeMult;
-
 	const isTubeless = p.tubeType === 'tubeless_hooked' || p.tubeType === 'tubeless_hookless';
-	const floorFactor = isTubeless ? 0.84 : 0.935;
-	const floorFront = Math.round(preTubeFront * floorFactor);
-	const floorRear = Math.round(preTubeRear * floorFactor);
+	const floorMult = isTubeless ? FLOOR_FACTOR.tubeless : FLOOR_FACTOR.tubed;
+	const floorFrontValue = Math.round(baseFront * floorMult);
+	const floorRearValue = Math.round(baseRear * floorMult);
 
-	targetFront = Math.max(floorFront, Math.round(targetFront));
-	targetRear = Math.max(floorRear, Math.round(targetRear));
+	let targetFront = Math.max(floorFrontValue, Math.round(preTubeFront * tubeMult));
+	let targetRear = Math.max(floorRearValue, Math.round(preTubeRear * tubeMult));
 
-	let rangeFrontLow = Math.max(floorFront, targetFront - 1);
-	let rangeFrontHigh = targetFront + 1;
-	let rangeRearLow = Math.max(floorRear, targetRear - 1);
-	let rangeRearHigh = targetRear + 1;
-
-	if (p.tubeType === 'tpu_gravel') {
-		rangeFrontLow = targetFront;
-		rangeFrontHigh = targetFront + 1;
-		rangeRearLow = targetRear;
-		rangeRearHigh = targetRear + 1;
-	}
-
-	const hooklessCap = p.tubeType === 'tubeless_hookless' ? 72.5 : Infinity;
 	let hooklessCapped = false;
-	if (targetFront > hooklessCap) {
-		targetFront = Math.floor(hooklessCap);
-		rangeFrontLow = targetFront - 1;
-		rangeFrontHigh = targetFront;
-		hooklessCapped = true;
+	if (p.tubeType === 'tubeless_hookless') {
+		if (targetFront > HOOKLESS_CAP) {
+			targetFront = HOOKLESS_CAP;
+			hooklessCapped = true;
+		}
+		if (targetRear > HOOKLESS_CAP) {
+			targetRear = HOOKLESS_CAP;
+			hooklessCapped = true;
+		}
 	}
-	if (targetRear > hooklessCap) {
-		targetRear = Math.floor(hooklessCap);
-		rangeRearLow = targetRear - 1;
-		rangeRearHigh = targetRear;
-		hooklessCapped = true;
-	}
+
+	const cap = p.tubeType === 'tubeless_hookless' ? HOOKLESS_CAP : Infinity;
+	const rangeFront = buildRange(targetFront, floorFrontValue, cap);
+	const rangeRear = buildRange(targetRear, floorRearValue, cap);
+	if (rangeFront.capped || rangeRear.capped) hooklessCapped = true;
 
 	return {
 		targetFront,
 		targetRear,
-		rangeFrontLow,
-		rangeFrontHigh,
-		rangeRearLow,
-		rangeRearHigh,
-		floorFront,
-		floorRear,
-		effWidthFront: effWidthFront.toFixed(1),
-		effWidthRear: effWidthRear.toFixed(1),
-		rimEstimated,
+		rangeFrontLow: rangeFront.low,
+		rangeFrontHigh: rangeFront.high,
+		rangeRearLow: rangeRear.low,
+		rangeRearHigh: rangeRear.high,
+		floorFront: floorFrontValue,
+		floorRear: floorRearValue,
+		effWidthFront: widthFront.toFixed(1),
+		effWidthRear: widthRear.toFixed(1),
+		widthSourceFront,
+		widthSourceRear,
 		frontLoad: frontLoadEff.toFixed(1),
 		rearLoad: rearLoadEff.toFixed(1),
 		hooklessCapped

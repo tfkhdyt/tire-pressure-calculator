@@ -10,31 +10,172 @@ export const ALL_KEYS = [
 	'wheelSize',
 	'rimInternalWidth',
 	'tireWidthFront',
+	'measuredWidthFront',
 	'tireWidthRear',
+	'measuredWidthRear',
 	'tubeType',
 	'surface',
+	'conditions',
 	'priority'
 ];
 
 export const FIELD_ORDER = ALL_KEYS;
 
+export const MM_PER_INCH = 25.4;
+
+export const TIRE_WIDTH_KEYS = [
+	'tireWidthFront',
+	'tireWidthRear',
+	'measuredWidthFront',
+	'measuredWidthRear'
+];
+
+export const TIRE_WIDTH_UNITS = [
+	{ value: 'mm', label: 'Millimetres (mm)' },
+	{ value: 'in', label: 'Inches (in)' }
+];
+
+export const TIRE_WIDTH_MODES = [
+	{ value: 'nominal', label: 'Nominal width (tire sidewall)' },
+	{ value: 'measured', label: 'Measured width (mounted casing)' }
+];
+
 export const NUMBER_RULES = {
 	totalWeight: { min: 35, max: 160, label: 'Total weight' },
 	tireWidthFront: { min: 23, max: 65, label: 'Front tire width' },
 	tireWidthRear: { min: 23, max: 65, label: 'Rear tire width' },
-	rimInternalWidth: { min: 13, max: 35, label: 'Rim internal width' }
+	rimInternalWidth: { min: 13, max: 35, label: 'Rim internal width' },
+	measuredWidthFront: { min: 20, max: 75, label: 'Front measured tire width' },
+	measuredWidthRear: { min: 20, max: 75, label: 'Rear measured tire width' }
 };
 
-export const REQUIRED_FIELDS = [
+const BASE_REQUIRED_FIELDS = [
 	{ key: 'totalWeight', label: 'Total weight (kg)' },
 	{ key: 'bikeType', label: 'Bicycle type and posture' },
 	{ key: 'wheelSize', label: 'Wheel size' },
 	{ key: 'tubeType', label: 'Tube or tubeless system' },
-	{ key: 'tireWidthFront', label: 'Front tire width (mm)' },
-	{ key: 'tireWidthRear', label: 'Rear tire width (mm)' },
 	{ key: 'surface', label: 'Road surface' },
+	{ key: 'conditions', label: 'Conditions' },
 	{ key: 'priority', label: 'Main priority' }
 ];
+
+/**
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function isTireWidthKey(key) {
+	return TIRE_WIDTH_KEYS.includes(key);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {'mm' | 'in'}
+ */
+export function normalizeTireWidthUnit(value) {
+	return value === 'in' ? 'in' : 'mm';
+}
+
+/**
+ * @param {unknown} value
+ * @returns {'nominal' | 'measured'}
+ */
+export function normalizeTireWidthMode(value) {
+	return value === 'measured' ? 'measured' : 'nominal';
+}
+
+/**
+ * Infer the width input mode for saved setups and Share codes that predate it.
+ * A measured width took priority in earlier versions, so keep that choice.
+ * @param {Record<string, string> | undefined} values
+ * @returns {'nominal' | 'measured'}
+ */
+export function inferTireWidthMode(values) {
+	if (!values || typeof values !== 'object') return 'nominal';
+	const measured = ['measuredWidthFront', 'measuredWidthRear'].some(
+		(key) => String(values[key] ?? '').trim() !== ''
+	);
+	return measured ? 'measured' : 'nominal';
+}
+
+/**
+ * @param {string} key
+ * @param {{ sameTireWidth?: boolean, unit?: 'mm' | 'in' }} [options]
+ * @returns {string}
+ */
+export function tireWidthLabel(key, { sameTireWidth = true, unit = 'mm' } = {}) {
+	const suffix = '(' + unit + ')';
+	if (key === 'tireWidthRear') return 'Rear tire width ' + suffix;
+	if (key === 'measuredWidthRear') return 'Rear measured tire width ' + suffix;
+	if (key === 'measuredWidthFront') {
+		return (sameTireWidth ? 'Measured tire width' : 'Front measured tire width') + ' ' + suffix;
+	}
+	return (sameTireWidth ? 'Tire width' : 'Front tire width') + ' ' + suffix;
+}
+
+/**
+ * @param {'nominal' | 'measured'} mode
+ * @param {'mm' | 'in'} unit
+ * @param {boolean} sameTireWidth
+ * @returns {Array<{ key: string, label: string }>}
+ */
+export function requiredFieldsFor(mode, unit, sameTireWidth) {
+	const frontKey = mode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
+	const rearKey = mode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
+	const fields = BASE_REQUIRED_FIELDS.slice(0, 3);
+	fields.push({ key: frontKey, label: tireWidthLabel(frontKey, { sameTireWidth, unit }) });
+	if (!sameTireWidth) {
+		fields.push({ key: rearKey, label: tireWidthLabel(rearKey, { sameTireWidth, unit }) });
+	}
+	fields.push(...BASE_REQUIRED_FIELDS.slice(3));
+	return fields;
+}
+
+/**
+ * Display range and step for a tire width field in millimetres or inches.
+ * Inch limits round inward so every accepted value stays inside the mm range.
+ * @param {string} key
+ * @param {'mm' | 'in'} unit
+ * @returns {{ min: number, max: number, step: number, placeholder: string }}
+ */
+export function widthDisplayRule(key, unit) {
+	const rule = NUMBER_RULES[key];
+	const measured = key === 'measuredWidthFront' || key === 'measuredWidthRear';
+	if (unit === 'in') {
+		const min = Math.ceil((rule.min / MM_PER_INCH) * 100) / 100;
+		const max = Math.floor((rule.max / MM_PER_INCH) * 100) / 100;
+		return { min, max, step: 0.01, placeholder: min + ' to ' + max };
+	}
+	const step = measured ? 0.1 : 1;
+	return {
+		min: rule.min,
+		max: rule.max,
+		step,
+		placeholder: rule.min + ' to ' + rule.max
+	};
+}
+
+/**
+ * @param {unknown} raw
+ * @param {'mm' | 'in'} unit
+ * @returns {number | null} Width in millimetres, null when blank, or NaN when invalid.
+ */
+export function parseTireWidthToMm(raw, unit) {
+	const text = String(raw ?? '').trim();
+	if (text === '') return null;
+	const value = Number(text);
+	if (!Number.isFinite(value)) return NaN;
+	return unit === 'in' ? value * MM_PER_INCH : value;
+}
+
+/**
+ * @param {number} mm
+ * @param {'mm' | 'in'} unit
+ * @returns {string}
+ */
+export function formatTireWidthFromMm(mm, unit) {
+	const value = unit === 'in' ? mm / MM_PER_INCH : mm;
+	return String(Math.round(value * 100) / 100);
+}
 
 export const BIKE_TYPES = [
 	{ value: 'gravel', label: 'Gravel or endurance road (drop bar)' },
@@ -54,24 +195,28 @@ export const WHEEL_SIZES = [
 
 export const TUBE_TYPES = [
 	{ value: 'butyl', label: 'Standard butyl inner tube' },
-	{ value: 'tpu_gravel', label: 'Gravel TPU tube (32 mm to 47 mm)' },
-	{ value: 'tpu_light', label: 'Ultra-light thin TPU tube (35 g or less)' },
+	{ value: 'tpu', label: 'TPU inner tube' },
 	{ value: 'tubeless_hooked', label: 'Tubeless (hooked rim)' },
 	{ value: 'tubeless_hookless', label: 'Tubeless (hookless rim)' }
 ];
 
 export const SURFACES = [
-	{ value: 'smooth_asphalt', label: 'Smooth asphalt' },
-	{ value: 'cracked_asphalt', label: 'Asphalt with cracks and small holes' },
-	{ value: 'deep_holes', label: 'Broken asphalt with deep sharp holes' },
+	{ value: 'smooth_asphalt', label: 'Smooth pavement' },
+	{ value: 'cracked_asphalt', label: 'Worn pavement' },
+	{ value: 'deep_holes', label: 'Poor pavement' },
 	{ value: 'rough_gravel', label: 'Rough gravel or dirt road' }
+];
+
+export const CONDITIONS = [
+	{ value: 'dry', label: 'Dry' },
+	{ value: 'mixed', label: 'Mixed' },
+	{ value: 'wet', label: 'Wet' }
 ];
 
 export const PRIORITIES = [
 	{ value: 'comfort', label: 'Maximum comfort on rough roads' },
 	{ value: 'balanced', label: 'Balanced comfort, protection, and speed' },
-	{ value: 'efficiency', label: 'Maximum speed or efficiency' },
-	{ value: 'protection', label: 'Maximum rim and puncture protection' }
+	{ value: 'efficiency', label: 'Maximum speed or efficiency' }
 ];
 
 export const SELECT_OPTIONS = {
@@ -79,7 +224,10 @@ export const SELECT_OPTIONS = {
 	wheelSize: WHEEL_SIZES,
 	tubeType: TUBE_TYPES,
 	surface: SURFACES,
-	priority: PRIORITIES
+	conditions: CONDITIONS,
+	priority: PRIORITIES,
+	tireWidthUnit: TIRE_WIDTH_UNITS,
+	tireWidthMode: TIRE_WIDTH_MODES
 };
 
 export const EMPTY_VALUES = {
@@ -88,9 +236,12 @@ export const EMPTY_VALUES = {
 	wheelSize: '',
 	rimInternalWidth: '',
 	tireWidthFront: '',
+	measuredWidthFront: '',
 	tireWidthRear: '',
+	measuredWidthRear: '',
 	tubeType: '',
 	surface: '',
+	conditions: 'mixed',
 	priority: ''
 };
 
@@ -117,7 +268,7 @@ export const FIELD_META = {
 	rimInternalWidth: {
 		label: 'Rim internal width (mm)',
 		help: 'Rim internal width',
-		tip: 'Wider rims increase mounted tire width and air volume, which lowers target pressure. Blank estimates from tire width.',
+		tip: 'Wider rims increase mounted tire width and air volume, which lowers target pressure. Blank estimates from tire width. Not used for a wheel with a measured tire width.',
 		hint: 'Optional: leave blank to estimate from tire width',
 		min: 13,
 		max: 35,
@@ -125,39 +276,76 @@ export const FIELD_META = {
 		placeholder: '13 to 35',
 		inputmode: 'decimal'
 	},
+	tireWidthMode: {
+		label: 'Tire width input',
+		tip: 'Choose Nominal width to read the number on the tire sidewall. Choose Measured width to use the widest point of the mounted casing. Only the selected input is shown and used.'
+	},
+	tireWidthUnit: {
+		label: 'Tire width unit',
+		tip: 'Choose millimetres or inches for the tire width inputs. The estimate uses millimetres.'
+	},
 	tireWidthFront: {
 		label: 'Tire width (mm)',
 		help: 'Tire width',
 		labelWhenSplit: 'Front tire width (mm)',
-		tip: 'Wider tires hold more air volume and lower target pressure strongly. Narrower tires need higher pressure.',
-		hint: '1 inch = 25.4 mm',
+		tip: 'Nominal width from the tire sidewall. Wider tires hold more air volume and lower target pressure strongly. Narrower tires need higher pressure.',
+		hint: 'Nominal sidewall width. 1 in = 25.4 mm',
 		min: 23,
 		max: 65,
 		step: 1,
 		placeholder: '23 to 65',
 		inputmode: 'numeric'
+	},
+	measuredWidthFront: {
+		label: 'Measured tire width (mm)',
+		help: 'Measured front tire width',
+		labelWhenSplit: 'Front measured tire width (mm)',
+		tip: 'Actual casing width after mounting. The rim width no longer changes the result. Measure the widest part of the mounted casing.',
+		hint: 'Measure the widest part of the mounted casing',
+		min: 20,
+		max: 75,
+		step: 0.1,
+		placeholder: '20 to 75',
+		inputmode: 'decimal'
 	},
 	tireWidthRear: {
 		label: 'Rear tire width (mm)',
 		help: 'Rear tire width',
-		tip: 'Wider rear tires hold more air volume and lower rear pressure strongly. Narrower tires need higher pressure.',
+		tip: 'Nominal width from the rear tire sidewall. Wider rear tires hold more air volume and lower rear pressure strongly. Narrower tires need higher pressure.',
+		hint: 'Nominal sidewall width. 1 in = 25.4 mm',
 		min: 23,
 		max: 65,
 		step: 1,
 		placeholder: '23 to 65',
 		inputmode: 'numeric'
 	},
+	measuredWidthRear: {
+		label: 'Rear measured tire width (mm)',
+		help: 'Rear measured tire width',
+		tip: 'Actual rear casing width after mounting. The rim width no longer changes the result. Measure the widest part of the mounted casing.',
+		hint: 'Measure the widest part of the mounted casing',
+		min: 20,
+		max: 75,
+		step: 0.1,
+		placeholder: '20 to 75',
+		inputmode: 'decimal'
+	},
 	tubeType: {
 		label: 'Tube or tubeless system',
-		tip: 'Tubeless lowers pressure and removes tube pinch-flat risk. Gravel TPU lowers pressure slightly. Hookless rims have a maximum safe pressure of 72.5 psi.'
+		tip: 'Tubeless lowers pressure and removes tube pinch-flat risk. TPU lowers pressure slightly. Hookless rims have a maximum safe pressure of 72.5 psi.'
 	},
 	surface: {
 		label: 'Road surface',
-		tip: 'Rough gravel lowers pressure for grip. Smooth asphalt and deep sharp holes raise pressure for speed or pinch protection.'
+		tip: 'Rough gravel lowers pressure for grip. Smooth pavement and poor pavement raise pressure for speed or pinch protection.'
+	},
+	conditions: {
+		label: 'Conditions',
+		help: 'Surface conditions',
+		tip: 'Wet and mixed conditions lower target pressure for more grip. They do not change the minimum safe pressure.'
 	},
 	priority: {
 		label: 'Main priority',
-		tip: 'Comfort lowers pressure to absorb bumps. Efficiency and protection raise pressure to reduce tire flex and rim hits.'
+		tip: 'Comfort lowers pressure to absorb bumps. Efficiency raises pressure to reduce tire flex and rim hits. Balanced sits between them.'
 	}
 };
 

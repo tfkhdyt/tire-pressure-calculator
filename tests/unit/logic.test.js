@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
 	BIKE_FRONT_SPLIT,
+	CONDITION_FACTOR,
+	FLOOR_FACTOR,
 	PRIORITY_FACTOR,
 	SURFACE_FACTOR,
 	TUBE_FACTOR,
@@ -18,8 +20,11 @@ const BASELINE = {
 	rimInternalWidth: 22,
 	tireWidthFront: 40,
 	tireWidthRear: 40,
+	measuredWidthFront: null,
+	measuredWidthRear: null,
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
+	conditions: 'dry',
 	priority: 'balanced'
 };
 
@@ -40,12 +45,12 @@ describe('calculator logic', () => {
 		const r = calculateWith({});
 
 		expect(targets(r)).toEqual([33, 36]);
-		expect(ranges(r)).toEqual([32, 34, 35, 37]);
+		expect(ranges(r)).toEqual([31, 35, 34, 38]);
 		expect([r.floorFront, r.floorRear]).toEqual([30, 33]);
 		expect([r.frontLoad, r.rearLoad]).toEqual(['35.3', '39.8']);
 		expect([r.effWidthFront, r.effWidthRear]).toEqual(['40.8', '40.8']);
+		expect([r.widthSourceFront, r.widthSourceRear]).toEqual(['given', 'given']);
 		expect(r.hooklessCapped).toBe(false);
-		expect(r.rimEstimated).toBe(false);
 	});
 
 	test.each([
@@ -56,46 +61,58 @@ describe('calculator logic', () => {
 		['tire 44 mm', { tireWidthFront: 44, tireWidthRear: 44 }, [29, 32]],
 		['tire 28 mm', { tireWidthFront: 28, tireWidthRear: 28 }, [50, 55]],
 		['butyl tube', { tubeType: 'butyl' }, [36, 40]],
-		['gravel TPU tube', { tubeType: 'tpu_gravel' }, [35, 38]],
-		['smooth asphalt', { surface: 'smooth_asphalt' }, [35, 38]],
+		['TPU tube', { tubeType: 'tpu' }, [35, 38]],
+		['smooth pavement', { surface: 'smooth_asphalt' }, [35, 38]],
 		['rough gravel', { surface: 'rough_gravel' }, [31, 34]],
-		['deep sharp holes', { surface: 'deep_holes' }, [35, 39]],
+		['poor pavement', { surface: 'deep_holes' }, [35, 39]],
+		['mixed conditions', { conditions: 'mixed' }, [31, 34]],
+		['wet conditions', { conditions: 'wet' }, [30, 33]],
 		['comfort priority', { priority: 'comfort' }, [31, 34]],
-		['efficiency priority', { priority: 'efficiency' }, [35, 38]],
-		['protection priority', { priority: 'protection' }, [36, 40]]
+		['efficiency priority', { priority: 'efficiency' }, [35, 38]]
 	])('%s matches the quick reference table', (_label, overrides, expected) => {
 		expect(targets(calculateWith(overrides))).toEqual(expected);
 	});
 
-	test('a gravel TPU tube gives a one sided range', () => {
-		const r = calculateWith({ tubeType: 'tpu_gravel' });
+	test('a TPU tube uses the normal symmetric range', () => {
+		const r = calculateWith({ tubeType: 'tpu' });
 
-		expect(ranges(r)).toEqual([35, 36, 38, 39]);
-		expect(r.rangeFrontLow).toBe(r.targetFront);
-		expect(r.rangeRearLow).toBe(r.targetRear);
+		expect(targets(r)).toEqual([35, 38]);
+		expect(ranges(r)).toEqual([34, 37, 37, 40]);
 	});
 
-	test('a hookless rim caps the target and the range at 72 psi', () => {
+	test('a hookless rim caps the target and range at 72 psi', () => {
 		const r = calculateWith({
 			totalWeight: 100,
-			tireWidthFront: 23,
-			tireWidthRear: 23,
+			tireWidthFront: 28,
+			tireWidthRear: 28,
 			surface: 'deep_holes',
-			priority: 'protection',
+			priority: 'efficiency',
 			tubeType: 'tubeless_hookless'
 		});
 
 		expect(r.hooklessCapped).toBe(true);
 		expect(targets(r)).toEqual([72, 72]);
-		expect(ranges(r)).toEqual([71, 72, 71, 72]);
+		expect(ranges(r)).toEqual([68, 72, 68, 72]);
+		expect([r.floorFront, r.floorRear]).toEqual([58, 64]);
 	});
 
 	test('the range never drops below the minimum safe pressure', () => {
 		const overrides = [
 			{},
-			{ priority: 'comfort', surface: 'rough_gravel', tubeType: 'tubeless_hooked' },
+			{
+				priority: 'comfort',
+				surface: 'rough_gravel',
+				conditions: 'wet',
+				tubeType: 'tubeless_hooked'
+			},
 			{ totalWeight: 35, tireWidthFront: 65, tireWidthRear: 65, rimInternalWidth: 13 },
-			{ totalWeight: 160, tireWidthFront: 23, tireWidthRear: 23, priority: 'protection' }
+			{
+				totalWeight: 160,
+				tireWidthFront: 23,
+				tireWidthRear: 23,
+				priority: 'efficiency',
+				conditions: 'wet'
+			}
 		];
 
 		for (const item of overrides) {
@@ -105,6 +122,22 @@ describe('calculator logic', () => {
 			expect(r.targetFront).toBeGreaterThanOrEqual(r.floorFront);
 			expect(r.targetRear).toBeGreaterThanOrEqual(r.floorRear);
 		}
+	});
+
+	test('priority, surface, and conditions do not change the minimum safe pressure', () => {
+		const wetRoughComfort = calculateWith({
+			priority: 'comfort',
+			surface: 'rough_gravel',
+			conditions: 'wet'
+		});
+		const drySmoothEfficiency = calculateWith({
+			priority: 'efficiency',
+			surface: 'smooth_asphalt',
+			conditions: 'dry'
+		});
+
+		expect([wetRoughComfort.floorFront, wetRoughComfort.floorRear]).toEqual([30, 33]);
+		expect([drySmoothEfficiency.floorFront, drySmoothEfficiency.floorRear]).toEqual([30, 33]);
 	});
 
 	test('a blank rim width is estimated and clamped between 15 and 32 mm', () => {
@@ -123,13 +156,39 @@ describe('calculator logic', () => {
 			})
 		);
 
-		expect(narrow.rimEstimated).toBe(true);
+		expect([narrow.widthSourceFront, narrow.widthSourceRear]).toEqual([
+			'estimated',
+			'estimated'
+		]);
 		expect(narrow.effWidthFront).toBe('24.4');
-		expect(wide.rimEstimated).toBe(true);
+		expect([wide.widthSourceFront, wide.widthSourceRear]).toEqual(['estimated', 'estimated']);
 		expect(wide.effWidthRear).toBe('64.8');
 		expect(clamp(10, 15, 32)).toBe(15);
 		expect(clamp(40, 15, 32)).toBe(32);
 		expect(clamp(20, 15, 32)).toBe(20);
+	});
+
+	test('a measured tire width overrides the rim width estimate', () => {
+		const measured = calculateWith({
+			measuredWidthFront: 42.5,
+			measuredWidthRear: 42.5,
+			rimInternalWidth: 30
+		});
+		const frontOnly = calculateWith({
+			measuredWidthFront: 43.2,
+			rimInternalWidth: 22
+		});
+
+		expect([measured.effWidthFront, measured.effWidthRear]).toEqual(['42.5', '42.5']);
+		expect([measured.widthSourceFront, measured.widthSourceRear]).toEqual([
+			'measured',
+			'measured'
+		]);
+		expect([frontOnly.effWidthFront, frontOnly.effWidthRear]).toEqual(['43.2', '40.8']);
+		expect([frontOnly.widthSourceFront, frontOnly.widthSourceRear]).toEqual([
+			'measured',
+			'given'
+		]);
 	});
 
 	test('display formatting uses psi with a secondary bar label', () => {
@@ -148,8 +207,7 @@ describe('calculator logic', () => {
 		expect(PRIORITY_FACTOR).toEqual({
 			comfort: 1,
 			balanced: 1.07,
-			efficiency: 1.14,
-			protection: 1.18
+			efficiency: 1.14
 		});
 		expect(SURFACE_FACTOR).toEqual({
 			cracked_asphalt: 1,
@@ -157,12 +215,20 @@ describe('calculator logic', () => {
 			deep_holes: 1.08,
 			rough_gravel: 0.94
 		});
+		expect(CONDITION_FACTOR).toEqual({
+			dry: 1,
+			mixed: 0.95,
+			wet: 0.9
+		});
 		expect(TUBE_FACTOR).toEqual({
 			butyl: 1,
-			tpu_gravel: 0.97,
-			tpu_light: 1,
+			tpu: 0.97,
 			tubeless_hooked: 0.91,
 			tubeless_hookless: 0.91
+		});
+		expect(FLOOR_FACTOR).toEqual({
+			tubeless: 0.9,
+			tubed: 1
 		});
 	});
 });

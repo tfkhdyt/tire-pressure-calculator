@@ -282,7 +282,9 @@
 		const result = saveSetup(store, {
 			name,
 			values: calc.setupValues(),
-			sameTireWidth: calc.sameTireWidth
+			sameTireWidth: calc.sameTireWidth,
+			tireWidthMode: calc.tireWidthMode,
+			tireWidthUnit: calc.tireWidthUnit
 		});
 		if (!persist(result)) {
 			setDialogError(STORAGE_MESSAGES.saved);

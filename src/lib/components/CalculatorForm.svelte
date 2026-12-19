@@ -1,10 +1,90 @@
 <script>
 	import { tick } from 'svelte';
-	import { Calculator, Eraser } from '@lucide/svelte';
+	import {
+		Armchair,
+		Calculator,
+		CloudRain,
+		CloudSun,
+		Eraser,
+		Gauge,
+		Scale,
+		Sun
+	} from '@lucide/svelte';
+	import ChoiceGroup from './ChoiceGroup.svelte';
 	import Field from './Field.svelte';
-	import { FIELD_META, SELECT_OPTIONS } from '#lib/calculator/fields.js';
+	import TireWidthSetup from './TireWidthSetup.svelte';
+	import UnitToggle from './UnitToggle.svelte';
+	import { FIELD_META, tireWidthLabel, widthDisplayRule } from '#lib/calculator/fields.js';
 
 	let { calc, onclear } = $props();
+
+	const bikeTypeOptions = [
+		{ value: 'gravel', title: 'Gravel', subtitle: 'Endurance road' },
+		{ value: 'road_aero', title: 'Race road', subtitle: 'Aero, drop bar' },
+		{ value: 'hybrid', title: 'Upright', subtitle: 'Flat bar or MTB' },
+		{ value: 'folding', title: 'Folding', subtitle: 'Compact bicycle' }
+	];
+
+	const wheelSizeOptions = [
+		{ value: '622', title: '700c / 29 in', subtitle: '622 mm' },
+		{ value: '584', title: '650b / 27.5 in', subtitle: '584 mm' },
+		{ value: '559', title: '26 in', subtitle: '559 mm' },
+		{ value: '507', title: '24 in', subtitle: '507 mm' },
+		{ value: '406', title: '20 in', subtitle: '406 mm' },
+		{ value: '349', title: '16 in', subtitle: '349 mm' }
+	];
+
+	const tubeTypeOptions = [
+		{ value: 'butyl', title: 'Butyl tube', subtitle: 'Standard tube' },
+		{ value: 'tpu', title: 'TPU tube', subtitle: 'Light tube' },
+		{ value: 'tubeless_hooked', title: 'Tubeless', subtitle: 'Hooked rim' },
+		{ value: 'tubeless_hookless', title: 'Tubeless', subtitle: 'Hookless rim' }
+	];
+
+	const surfaceOptions = [
+		{ value: 'smooth_asphalt', title: 'Smooth', subtitle: 'Pavement' },
+		{ value: 'cracked_asphalt', title: 'Worn', subtitle: 'Pavement' },
+		{ value: 'deep_holes', title: 'Poor', subtitle: 'Pavement' },
+		{ value: 'rough_gravel', title: 'Rough', subtitle: 'Gravel or dirt' }
+	];
+
+	const conditionOptions = [
+		{ value: 'dry', title: 'Dry', icon: Sun },
+		{ value: 'mixed', title: 'Mixed', icon: CloudSun },
+		{ value: 'wet', title: 'Wet', icon: CloudRain }
+	];
+
+	const priorityOptions = [
+		{ value: 'comfort', title: 'Comfort', subtitle: 'Absorb bumps', icon: Armchair },
+		{ value: 'balanced', title: 'Balanced', subtitle: 'Comfort and speed', icon: Scale },
+		{ value: 'efficiency', title: 'Efficiency', subtitle: 'Low flex for speed', icon: Gauge }
+	];
+
+	function choose(key, value) {
+		calc.values[key] = value;
+		calc.onInput(key);
+	}
+
+	const frontKey = $derived(
+		calc.tireWidthMode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront'
+	);
+	const rearKey = $derived(
+		calc.tireWidthMode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear'
+	);
+	const frontLabel = $derived(
+		tireWidthLabel(frontKey, {
+			sameTireWidth: calc.sameTireWidth,
+			unit: calc.tireWidthUnit
+		})
+	);
+	const rearLabel = $derived(
+		tireWidthLabel(rearKey, {
+			sameTireWidth: calc.sameTireWidth,
+			unit: calc.tireWidthUnit
+		})
+	);
+	const frontDisplay = $derived(widthDisplayRule(frontKey, calc.tireWidthUnit));
+	const rearDisplay = $derived(widthDisplayRule(rearKey, calc.tireWidthUnit));
 
 	async function onSubmit(event) {
 		event.preventDefault();
@@ -14,6 +94,21 @@
 		if (key) document.getElementById(key)?.focus();
 	}
 </script>
+
+{#snippet sameWidthCheckbox()}
+	<label class="check-row" for="sameTireWidth">
+		<input
+			type="checkbox"
+			id="sameTireWidth"
+			bind:checked={calc.sameTireWidth}
+			onchange={() => {
+				calc.onInput('tireWidthRear');
+				calc.onInput('measuredWidthRear');
+			}}
+		/>
+		Same width front and rear
+	</label>
+{/snippet}
 
 <form
 	id="calc-form"
@@ -48,30 +143,6 @@
 			/>
 
 			<Field
-				id="bikeType"
-				label={FIELD_META.bikeType.label}
-				tip={FIELD_META.bikeType.tip}
-				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.bikeType}
-				bind:value={calc.values.bikeType}
-				invalid={calc.isInvalid('bikeType', true)}
-				error={calc.errors.bikeType ?? ''}
-			/>
-
-			<Field
-				id="wheelSize"
-				label={FIELD_META.wheelSize.label}
-				tip={FIELD_META.wheelSize.tip}
-				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.wheelSize}
-				bind:value={calc.values.wheelSize}
-				invalid={calc.isInvalid('wheelSize', true)}
-				error={calc.errors.wheelSize ?? ''}
-			/>
-
-			<Field
 				id="rimInternalWidth"
 				label={FIELD_META.rimInternalWidth.label}
 				help={FIELD_META.rimInternalWidth.help}
@@ -88,91 +159,183 @@
 				error={calc.errors.rimInternalWidth ?? ''}
 			/>
 
+			<ChoiceGroup
+				id="bikeType"
+				label={FIELD_META.bikeType.label}
+				tip={FIELD_META.bikeType.tip}
+				required
+				options={bikeTypeOptions}
+				variant="tiles"
+				value={calc.values.bikeType}
+				onChange={(value) => choose('bikeType', value)}
+				invalid={calc.isInvalid('bikeType', true)}
+				error={calc.errors.bikeType ?? ''}
+			/>
+
+			<ChoiceGroup
+				id="wheelSize"
+				label={FIELD_META.wheelSize.label}
+				tip={FIELD_META.wheelSize.tip}
+				required
+				options={wheelSizeOptions}
+				variant="chips"
+				value={calc.values.wheelSize}
+				onChange={(value) => choose('wheelSize', value)}
+				invalid={calc.isInvalid('wheelSize', true)}
+				error={calc.errors.wheelSize ?? ''}
+			/>
+
 			<h3 class="group-heading">Tires</h3>
 
-			<Field
-				id="tireWidthFront"
-				label={calc.sameTireWidth
-					? FIELD_META.tireWidthFront.label
-					: FIELD_META.tireWidthFront.labelWhenSplit}
-				help={FIELD_META.tireWidthFront.help}
-				tip={FIELD_META.tireWidthFront.tip}
-				hint={FIELD_META.tireWidthFront.hint}
-				required
-				type="number"
-				min={FIELD_META.tireWidthFront.min}
-				max={FIELD_META.tireWidthFront.max}
-				step={FIELD_META.tireWidthFront.step}
-				placeholder={FIELD_META.tireWidthFront.placeholder}
-				inputmode={FIELD_META.tireWidthFront.inputmode}
-				bind:value={calc.values.tireWidthFront}
-				invalid={calc.isInvalid('tireWidthFront', true)}
-				error={calc.errors.tireWidthFront ?? ''}
-			>
-				<label class="check-row" for="sameTireWidth">
-					<input
-						type="checkbox"
-						id="sameTireWidth"
-						bind:checked={calc.sameTireWidth}
-						onchange={() => calc.onInput('tireWidthRear')}
-					/>
-					Same width front and rear
-				</label>
-			</Field>
+			<TireWidthSetup {calc} />
 
-			{#if !calc.sameTireWidth}
+			{#if calc.tireWidthMode === 'nominal'}
 				<Field
-					id="tireWidthRear"
-					label={FIELD_META.tireWidthRear.label}
-					help={FIELD_META.tireWidthRear.help}
-					tip={FIELD_META.tireWidthRear.tip}
+					id="tireWidthFront"
+					class={calc.sameTireWidth ? 'field-full' : ''}
+					label={frontLabel}
+					help={FIELD_META.tireWidthFront.help}
+					tip={FIELD_META.tireWidthFront.tip}
+					hint={FIELD_META.tireWidthFront.hint}
 					required
 					type="number"
-					min={FIELD_META.tireWidthRear.min}
-					max={FIELD_META.tireWidthRear.max}
-					step={FIELD_META.tireWidthRear.step}
-					placeholder={FIELD_META.tireWidthRear.placeholder}
-					inputmode={FIELD_META.tireWidthRear.inputmode}
-					bind:value={calc.values.tireWidthRear}
-					invalid={calc.isInvalid('tireWidthRear', true)}
-					error={calc.errors.tireWidthRear ?? ''}
-				/>
+					min={frontDisplay.min}
+					max={frontDisplay.max}
+					step={frontDisplay.step}
+					placeholder={frontDisplay.placeholder}
+					inputmode={FIELD_META.tireWidthFront.inputmode}
+					bind:value={calc.values.tireWidthFront}
+					invalid={calc.isInvalid('tireWidthFront', true)}
+					error={calc.errors.tireWidthFront ?? ''}
+				>
+					{#snippet addon()}
+						<UnitToggle
+							value={calc.tireWidthUnit}
+							onChange={(value) => calc.setTireWidthUnit(value)}
+						/>
+					{/snippet}
+					{@render sameWidthCheckbox()}
+				</Field>
+
+				{#if !calc.sameTireWidth}
+					<Field
+						id="tireWidthRear"
+						label={rearLabel}
+						help={FIELD_META.tireWidthRear.help}
+						tip={FIELD_META.tireWidthRear.tip}
+						hint={FIELD_META.tireWidthRear.hint}
+						required
+						type="number"
+						min={rearDisplay.min}
+						max={rearDisplay.max}
+						step={rearDisplay.step}
+						placeholder={rearDisplay.placeholder}
+						inputmode={FIELD_META.tireWidthRear.inputmode}
+						bind:value={calc.values.tireWidthRear}
+						invalid={calc.isInvalid('tireWidthRear', true)}
+						error={calc.errors.tireWidthRear ?? ''}
+					/>
+				{/if}
+			{:else}
+				<Field
+					id="measuredWidthFront"
+					class={calc.sameTireWidth ? 'field-full' : ''}
+					label={frontLabel}
+					help={FIELD_META.measuredWidthFront.help}
+					tip={FIELD_META.measuredWidthFront.tip}
+					hint={FIELD_META.measuredWidthFront.hint}
+					required
+					type="number"
+					min={frontDisplay.min}
+					max={frontDisplay.max}
+					step={frontDisplay.step}
+					placeholder={frontDisplay.placeholder}
+					inputmode={FIELD_META.measuredWidthFront.inputmode}
+					bind:value={calc.values.measuredWidthFront}
+					invalid={calc.isInvalid('measuredWidthFront', true)}
+					error={calc.errors.measuredWidthFront ?? ''}
+				>
+					{#snippet addon()}
+						<UnitToggle
+							value={calc.tireWidthUnit}
+							onChange={(value) => calc.setTireWidthUnit(value)}
+						/>
+					{/snippet}
+					{@render sameWidthCheckbox()}
+				</Field>
+
+				{#if !calc.sameTireWidth}
+					<Field
+						id="measuredWidthRear"
+						label={rearLabel}
+						help={FIELD_META.measuredWidthRear.help}
+						tip={FIELD_META.measuredWidthRear.tip}
+						hint={FIELD_META.measuredWidthRear.hint}
+						required
+						type="number"
+						min={rearDisplay.min}
+						max={rearDisplay.max}
+						step={rearDisplay.step}
+						placeholder={rearDisplay.placeholder}
+						inputmode={FIELD_META.measuredWidthRear.inputmode}
+						bind:value={calc.values.measuredWidthRear}
+						invalid={calc.isInvalid('measuredWidthRear', true)}
+						error={calc.errors.measuredWidthRear ?? ''}
+					/>
+				{/if}
 			{/if}
 
-			<Field
+			<ChoiceGroup
 				id="tubeType"
 				label={FIELD_META.tubeType.label}
 				tip={FIELD_META.tubeType.tip}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.tubeType}
-				bind:value={calc.values.tubeType}
+				options={tubeTypeOptions}
+				variant="tiles"
+				value={calc.values.tubeType}
+				onChange={(value) => choose('tubeType', value)}
 				invalid={calc.isInvalid('tubeType', true)}
 				error={calc.errors.tubeType ?? ''}
 			/>
 
-			<h3 class="group-heading">Road and priority</h3>
+			<h3 class="group-heading">Surface and priority</h3>
 
-			<Field
+			<ChoiceGroup
 				id="surface"
 				label={FIELD_META.surface.label}
 				tip={FIELD_META.surface.tip}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.surface}
-				bind:value={calc.values.surface}
+				options={surfaceOptions}
+				variant="tiles"
+				value={calc.values.surface}
+				onChange={(value) => choose('surface', value)}
 				invalid={calc.isInvalid('surface', true)}
 				error={calc.errors.surface ?? ''}
 			/>
 
-			<Field
+			<ChoiceGroup
+				id="conditions"
+				label={FIELD_META.conditions.label}
+				tip={FIELD_META.conditions.tip}
+				required
+				options={conditionOptions}
+				variant="segmented"
+				value={calc.values.conditions}
+				onChange={(value) => choose('conditions', value)}
+				invalid={calc.isInvalid('conditions', true)}
+				error={calc.errors.conditions ?? ''}
+			/>
+
+			<ChoiceGroup
 				id="priority"
 				label={FIELD_META.priority.label}
 				tip={FIELD_META.priority.tip}
 				required
-				placeholder="Select..."
-				options={SELECT_OPTIONS.priority}
-				bind:value={calc.values.priority}
+				options={priorityOptions}
+				variant="tiles"
+				columns="three"
+				value={calc.values.priority}
+				onChange={(value) => choose('priority', value)}
 				invalid={calc.isInvalid('priority', true)}
 				error={calc.errors.priority ?? ''}
 			/>

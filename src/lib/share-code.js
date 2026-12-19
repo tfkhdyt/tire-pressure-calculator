@@ -1,11 +1,26 @@
-import { NUMBER_RULES, SELECT_OPTIONS } from '#lib/calculator/fields.js';
+import {
+	NUMBER_RULES,
+	SELECT_OPTIONS,
+	formatTireWidthFromMm,
+	inferTireWidthMode,
+	parseTireWidthToMm
+} from '#lib/calculator/fields.js';
 import { SETUP_NAME_MAX } from '#lib/saved-setups.js';
 
-const VERSION = 1;
+const VERSION = 3;
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MAX_CODE_LENGTH = 512;
 const MAX_NAME_BYTES = 255;
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
+
+const LEGACY_TUBE_TYPES = [
+	'butyl',
+	'tpu_gravel',
+	'tpu_light',
+	'tubeless_hooked',
+	'tubeless_hookless'
+];
+const LEGACY_PRIORITIES = ['comfort', 'balanced', 'efficiency', 'protection'];
 
 const DECODE = Object.create(null);
 for (let index = 0; index < ALPHABET.length; index += 1) {
@@ -132,6 +147,18 @@ function packNumber(key, raw) {
 
 /**
  * @param {string} key
+ * @param {unknown} raw
+ * @param {'mm' | 'in'} unit
+ * @returns {number | null}
+ */
+function packWidth(key, raw, unit) {
+	const mm = parseTireWidthToMm(raw, unit);
+	if (mm === null || !Number.isFinite(mm)) return null;
+	return packNumber(key, mm);
+}
+
+/**
+ * @param {string} key
  * @param {number} raw
  * @returns {string | null}
  */
@@ -164,11 +191,26 @@ function unpackEnum(key, index) {
 }
 
 /**
+ * @typedef {object} DecodedSetup
+ * @property {string} name
+ * @property {Record<string, string>} values
+ * @property {boolean} sameTireWidth
+ * @property {'nominal' | 'measured'} tireWidthMode
+ * @property {'mm' | 'in'} tireWidthUnit
+ * @property {boolean} [legacyPriority]
+ */
+
+/**
  * @param {unknown} setup
  * @returns {string | null}
  */
 export function encodeShareCode(setup) {
 	if (!setup || typeof setup !== 'object') return null;
+
+	const widthMode = setup.tireWidthMode === undefined ? 'nominal' : setup.tireWidthMode;
+	if (widthMode !== 'nominal' && widthMode !== 'measured') return null;
+	const widthUnit = setup.tireWidthUnit === undefined ? 'mm' : setup.tireWidthUnit;
+	if (widthUnit !== 'mm' && widthUnit !== 'in') return null;
 
 	const name = typeof setup.name === 'string' ? setup.name.trim() : '';
 	if (name === '' || name.length > SETUP_NAME_MAX || CONTROL_CHARS.test(name)) return null;
@@ -184,9 +226,12 @@ export function encodeShareCode(setup) {
 	const wheelSize = packEnum('wheelSize', values.wheelSize);
 	const tubeType = packEnum('tubeType', values.tubeType);
 	const surface = packEnum('surface', values.surface);
+	const conditions = packEnum('conditions', values.conditions);
 	const priority = packEnum('priority', values.priority);
-	const tireWidthFront = packNumber('tireWidthFront', values.tireWidthFront);
-	const tireWidthRear = sameTireWidth ? null : packNumber('tireWidthRear', values.tireWidthRear);
+	const frontKey = widthMode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
+	const rearKey = widthMode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
+	const widthFront = packWidth(frontKey, values[frontKey], widthUnit);
+	const widthRear = sameTireWidth ? null : packWidth(rearKey, values[rearKey], widthUnit);
 	const rimText = String(values.rimInternalWidth ?? '').trim();
 	const rim = rimText === '' ? null : packNumber('rimInternalWidth', rimText);
 
@@ -196,9 +241,10 @@ export function encodeShareCode(setup) {
 		wheelSize === null ||
 		tubeType === null ||
 		surface === null ||
+		conditions === null ||
 		priority === null ||
-		tireWidthFront === null ||
-		(!sameTireWidth && tireWidthRear === null) ||
+		widthFront === null ||
+		(!sameTireWidth && widthRear === null) ||
 		(rimText !== '' && rim === null)
 	) {
 		return null;
@@ -207,12 +253,14 @@ export function encodeShareCode(setup) {
 	let flags = 0;
 	if (sameTireWidth) flags |= 1;
 	if (rim !== null) flags |= 2;
+	if (widthMode === 'measured') flags |= 4;
+	if (widthUnit === 'in') flags |= 8;
 
 	const bytes = [VERSION, flags, nameBytes.length, ...nameBytes];
 	pushUint16(bytes, totalWeight);
-	bytes.push(bikeType, wheelSize, tubeType, surface, priority);
-	pushUint16(bytes, tireWidthFront);
-	if (!sameTireWidth) pushUint16(bytes, /** @type {number} */ (tireWidthRear));
+	bytes.push(bikeType, wheelSize, tubeType, surface, conditions, priority);
+	pushUint16(bytes, widthFront);
+	if (!sameTireWidth) pushUint16(bytes, /** @type {number} */ (widthRear));
 	if (rim !== null) pushUint16(bytes, rim);
 	pushUint16(bytes, crc16(bytes));
 
@@ -220,39 +268,15 @@ export function encodeShareCode(setup) {
 }
 
 /**
- * @param {string} text
- * @returns {{ name: string, values: Record<string, string>, sameTireWidth: boolean } | null}
+ * Decode a version 1 Share code into the current shape.
+ * @param {number[]} bytes
+ * @param {number} offset
+ * @param {string} name
+ * @param {boolean} sameTireWidth
+ * @param {boolean} hasRim
+ * @returns {DecodedSetup | null}
  */
-export function decodeShareCode(text) {
-	if (typeof text !== 'string') return null;
-
-	const cleaned = normalize(text);
-	if (cleaned === '' || cleaned.length > MAX_CODE_LENGTH) return null;
-
-	const bytes = fromBase32(cleaned);
-	if (!bytes || bytes.length < 5) return null;
-	if (bytes[0] !== VERSION) return null;
-
-	const flags = bytes[1];
-	if ((flags & ~0x03) !== 0) return null;
-
-	const sameTireWidth = (flags & 1) === 1;
-	const hasRim = (flags & 2) === 2;
-	const nameLength = bytes[2];
-	if (nameLength === 0 || nameLength > MAX_NAME_BYTES) return null;
-
-	let offset = 3;
-	if (offset + nameLength > bytes.length) return null;
-
-	let name;
-	try {
-		name = DECODER.decode(new Uint8Array(bytes.slice(offset, offset + nameLength))).trim();
-	} catch (error) {
-		return null;
-	}
-	if (name === '' || name.length > SETUP_NAME_MAX || CONTROL_CHARS.test(name)) return null;
-	offset += nameLength;
-
+function decodeVersion1(bytes, offset, name, sameTireWidth, hasRim) {
 	const expected = offset + 9 + (sameTireWidth ? 0 : 2) + (hasRim ? 2 : 0) + 2;
 	if (bytes.length !== expected) return null;
 
@@ -260,9 +284,9 @@ export function decodeShareCode(text) {
 	offset += 2;
 	const bikeType = bytes[offset];
 	const wheelSize = bytes[offset + 1];
-	const tubeType = bytes[offset + 2];
+	const tubeTypeIndex = bytes[offset + 2];
 	const surface = bytes[offset + 3];
-	const priority = bytes[offset + 4];
+	const priorityIndex = bytes[offset + 4];
 	offset += 5;
 	const tireWidthFront = readUint16(bytes, offset);
 	offset += 2;
@@ -283,15 +307,136 @@ export function decodeShareCode(text) {
 	const actualCrc = readUint16(bytes, offset);
 	if (actualCrc !== expectedCrc) return null;
 
+	const legacyTubeType = LEGACY_TUBE_TYPES[tubeTypeIndex];
+	const legacyPriority = LEGACY_PRIORITIES[priorityIndex];
+	if (!legacyTubeType || !legacyPriority) return null;
+
+	const tubeType =
+		legacyTubeType === 'tpu_gravel' || legacyTubeType === 'tpu_light' ? 'tpu' : legacyTubeType;
+	const migratedPriority = legacyPriority === 'protection';
+	const priority = migratedPriority ? 'balanced' : legacyPriority;
+
+	const values = {
+		totalWeight: unpackNumber('totalWeight', totalWeight),
+		bikeType: unpackEnum('bikeType', bikeType),
+		wheelSize: unpackEnum('wheelSize', wheelSize),
+		tubeType,
+		surface: unpackEnum('surface', surface),
+		conditions: 'mixed',
+		priority,
+		tireWidthFront: unpackNumber('tireWidthFront', tireWidthFront),
+		tireWidthRear: unpackNumber('tireWidthRear', tireWidthRear),
+		measuredWidthFront: '',
+		measuredWidthRear: '',
+		rimInternalWidth: hasRim ? unpackNumber('rimInternalWidth', /** @type {number} */ (rim)) : ''
+	};
+
+	if (Object.values(values).some((value) => value === null)) return null;
+
+	const result = /** @type {DecodedSetup} */ ({
+		name,
+		values: /** @type {Record<string, string>} */ (values),
+		sameTireWidth,
+		tireWidthMode: 'nominal',
+		tireWidthUnit: 'mm'
+	});
+	if (migratedPriority) result.legacyPriority = true;
+	return result;
+}
+
+/**
+ * Decode a version 2 Share code into the current shape.
+ * @param {number[]} bytes
+ * @param {number} offset
+ * @param {string} name
+ * @param {boolean} sameTireWidth
+ * @param {boolean} hasRim
+ * @param {boolean} hasMeasuredFront
+ * @param {boolean} hasMeasuredRear
+ * @returns {DecodedSetup | null}
+ */
+function decodeVersion2(
+	bytes,
+	offset,
+	name,
+	sameTireWidth,
+	hasRim,
+	hasMeasuredFront,
+	hasMeasuredRear
+) {
+	if (sameTireWidth && hasMeasuredRear) return null;
+
+	const expected =
+		offset +
+		10 +
+		(sameTireWidth ? 0 : 2) +
+		(hasRim ? 2 : 0) +
+		(hasMeasuredFront ? 2 : 0) +
+		(hasMeasuredRear ? 2 : 0) +
+		2;
+	if (bytes.length !== expected) return null;
+
+	const totalWeight = readUint16(bytes, offset);
+	offset += 2;
+	const bikeType = bytes[offset];
+	const wheelSize = bytes[offset + 1];
+	const tubeType = bytes[offset + 2];
+	const surface = bytes[offset + 3];
+	const conditions = bytes[offset + 4];
+	const priority = bytes[offset + 5];
+	offset += 6;
+	const tireWidthFront = readUint16(bytes, offset);
+	offset += 2;
+
+	let tireWidthRear = tireWidthFront;
+	if (!sameTireWidth) {
+		tireWidthRear = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	let rim = null;
+	if (hasRim) {
+		rim = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	let measuredFrontRaw = null;
+	if (hasMeasuredFront) {
+		measuredFrontRaw = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	let measuredRearRaw = null;
+	if (hasMeasuredRear) {
+		measuredRearRaw = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	const expectedCrc = crc16(bytes.slice(0, offset));
+	const actualCrc = readUint16(bytes, offset);
+	if (actualCrc !== expectedCrc) return null;
+
+	const measuredWidthFront = hasMeasuredFront
+		? unpackNumber('measuredWidthFront', /** @type {number} */ (measuredFrontRaw))
+		: '';
+	const measuredWidthRear = sameTireWidth
+		? measuredWidthFront
+		: hasMeasuredRear
+			? unpackNumber('measuredWidthRear', /** @type {number} */ (measuredRearRaw))
+			: '';
+
 	const values = {
 		totalWeight: unpackNumber('totalWeight', totalWeight),
 		bikeType: unpackEnum('bikeType', bikeType),
 		wheelSize: unpackEnum('wheelSize', wheelSize),
 		tubeType: unpackEnum('tubeType', tubeType),
 		surface: unpackEnum('surface', surface),
+		conditions: unpackEnum('conditions', conditions),
 		priority: unpackEnum('priority', priority),
 		tireWidthFront: unpackNumber('tireWidthFront', tireWidthFront),
 		tireWidthRear: unpackNumber('tireWidthRear', tireWidthRear),
+		measuredWidthFront,
+		measuredWidthRear,
 		rimInternalWidth: hasRim ? unpackNumber('rimInternalWidth', /** @type {number} */ (rim)) : ''
 	};
 
@@ -300,6 +445,162 @@ export function decodeShareCode(text) {
 	return {
 		name,
 		values: /** @type {Record<string, string>} */ (values),
-		sameTireWidth
+		sameTireWidth,
+		tireWidthMode: inferTireWidthMode(/** @type {Record<string, string>} */ (values)),
+		tireWidthUnit: 'mm'
 	};
+}
+
+/**
+ * Decode a version 3 Share code into the current shape.
+ * @param {number[]} bytes
+ * @param {number} offset
+ * @param {string} name
+ * @param {boolean} sameTireWidth
+ * @param {boolean} hasRim
+ * @param {boolean} measuredMode
+ * @param {'mm' | 'in'} widthUnit
+ * @returns {DecodedSetup | null}
+ */
+function decodeVersion3(
+	bytes,
+	offset,
+	name,
+	sameTireWidth,
+	hasRim,
+	measuredMode,
+	widthUnit
+) {
+	const expected = offset + 10 + (sameTireWidth ? 0 : 2) + (hasRim ? 2 : 0) + 2;
+	if (bytes.length !== expected) return null;
+
+	const totalWeight = readUint16(bytes, offset);
+	offset += 2;
+	const bikeType = bytes[offset];
+	const wheelSize = bytes[offset + 1];
+	const tubeType = bytes[offset + 2];
+	const surface = bytes[offset + 3];
+	const conditions = bytes[offset + 4];
+	const priority = bytes[offset + 5];
+	offset += 6;
+	const widthFrontPacked = readUint16(bytes, offset);
+	offset += 2;
+
+	let widthRearPacked = widthFrontPacked;
+	if (!sameTireWidth) {
+		widthRearPacked = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	let rim = null;
+	if (hasRim) {
+		rim = readUint16(bytes, offset);
+		offset += 2;
+	}
+
+	const expectedCrc = crc16(bytes.slice(0, offset));
+	const actualCrc = readUint16(bytes, offset);
+	if (actualCrc !== expectedCrc) return null;
+
+	const frontKey = measuredMode ? 'measuredWidthFront' : 'tireWidthFront';
+	const rearKey = measuredMode ? 'measuredWidthRear' : 'tireWidthRear';
+	const widthFrontMm = unpackNumber(frontKey, widthFrontPacked);
+	const widthRearMm = unpackNumber(rearKey, widthRearPacked);
+	const widthFront =
+		widthFrontMm === null ? null : formatTireWidthFromMm(Number(widthFrontMm), widthUnit);
+	const widthRear =
+		widthRearMm === null ? null : formatTireWidthFromMm(Number(widthRearMm), widthUnit);
+
+	const values = {
+		totalWeight: unpackNumber('totalWeight', totalWeight),
+		bikeType: unpackEnum('bikeType', bikeType),
+		wheelSize: unpackEnum('wheelSize', wheelSize),
+		tubeType: unpackEnum('tubeType', tubeType),
+		surface: unpackEnum('surface', surface),
+		conditions: unpackEnum('conditions', conditions),
+		priority: unpackEnum('priority', priority),
+		tireWidthFront: measuredMode ? '' : widthFront,
+		tireWidthRear: measuredMode ? '' : widthRear,
+		measuredWidthFront: measuredMode ? widthFront : '',
+		measuredWidthRear: measuredMode ? widthRear : '',
+		rimInternalWidth: hasRim ? unpackNumber('rimInternalWidth', /** @type {number} */ (rim)) : ''
+	};
+
+	if (Object.values(values).some((value) => value === null)) return null;
+
+	return {
+		name,
+		values: /** @type {Record<string, string>} */ (values),
+		sameTireWidth,
+		tireWidthMode: measuredMode ? 'measured' : 'nominal',
+		tireWidthUnit: widthUnit
+	};
+}
+
+/**
+ * @param {string} text
+ * @returns {DecodedSetup | null}
+ */
+export function decodeShareCode(text) {
+	if (typeof text !== 'string') return null;
+
+	const cleaned = normalize(text);
+	if (cleaned === '' || cleaned.length > MAX_CODE_LENGTH) return null;
+
+	const bytes = fromBase32(cleaned);
+	if (!bytes || bytes.length < 5) return null;
+
+	const version = bytes[0];
+	if (version !== 1 && version !== 2 && version !== 3) return null;
+
+	const flags = bytes[1];
+	const allowedFlags = version === 1 ? 0x03 : 0x0f;
+	if ((flags & ~allowedFlags) !== 0) return null;
+
+	const sameTireWidth = (flags & 1) === 1;
+	const hasRim = (flags & 2) === 2;
+	const hasMeasuredFront = version === 2 && (flags & 4) === 4;
+	const hasMeasuredRear = version === 2 && (flags & 8) === 8;
+	const nameLength = bytes[2];
+	if (nameLength === 0 || nameLength > MAX_NAME_BYTES) return null;
+
+	let offset = 3;
+	if (offset + nameLength > bytes.length) return null;
+
+	let name;
+	try {
+		name = DECODER.decode(new Uint8Array(bytes.slice(offset, offset + nameLength))).trim();
+	} catch (error) {
+		return null;
+	}
+	if (name === '' || name.length > SETUP_NAME_MAX || CONTROL_CHARS.test(name)) return null;
+	offset += nameLength;
+
+	if (version === 1) {
+		return decodeVersion1(bytes, offset, name, sameTireWidth, hasRim);
+	}
+
+	if (version === 2) {
+		return decodeVersion2(
+			bytes,
+			offset,
+			name,
+			sameTireWidth,
+			hasRim,
+			hasMeasuredFront,
+			hasMeasuredRear
+		);
+	}
+
+	const measuredMode = (flags & 4) === 4;
+	const widthUnit = (flags & 8) === 8 ? 'in' : 'mm';
+	return decodeVersion3(
+		bytes,
+		offset,
+		name,
+		sameTireWidth,
+		hasRim,
+		measuredMode,
+		widthUnit
+	);
 }

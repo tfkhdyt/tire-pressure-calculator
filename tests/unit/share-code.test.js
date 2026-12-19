@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
-import { ALL_KEYS } from '#lib/calculator/fields.js';
+import { ALL_KEYS, NUMBER_RULES, SELECT_OPTIONS } from '#lib/calculator/fields.js';
 
 const BASELINE = {
 	name: 'Worked example',
@@ -10,9 +10,12 @@ const BASELINE = {
 		wheelSize: '622',
 		rimInternalWidth: '22',
 		tireWidthFront: '40',
+		measuredWidthFront: '',
 		tireWidthRear: '40',
+		measuredWidthRear: '',
 		tubeType: 'tubeless_hooked',
 		surface: 'cracked_asphalt',
+		conditions: 'dry',
 		priority: 'balanced'
 	},
 	sameTireWidth: true
@@ -26,6 +29,18 @@ for (let index = 0; index < ALPHABET.length; index += 1) {
 DECODE.I = 1;
 DECODE.L = 1;
 DECODE.O = 0;
+
+const V1_BIKE_TYPES = ['gravel', 'road_aero', 'hybrid', 'folding'];
+const V1_WHEEL_SIZES = ['622', '584', '559', '507', '406', '349'];
+const V1_TUBE_TYPES = [
+	'butyl',
+	'tpu_gravel',
+	'tpu_light',
+	'tubeless_hooked',
+	'tubeless_hookless'
+];
+const V1_SURFACES = ['smooth_asphalt', 'cracked_asphalt', 'deep_holes', 'rough_gravel'];
+const V1_PRIORITIES = ['comfort', 'balanced', 'efficiency', 'protection'];
 
 function decodeBytes(text) {
 	const clean = text.replace(/[\s-]/g, '').toUpperCase();
@@ -90,6 +105,80 @@ function mutate(code, change) {
 	return encodeBytes(withFreshCrc(bytes));
 }
 
+function packNumber(key, raw) {
+	const rule = NUMBER_RULES[key];
+	const value = Number(String(raw).trim());
+	return Math.round((value - rule.min) * 100);
+}
+
+function pushUint16(bytes, value) {
+	bytes.push(value & 0xff, (value >>> 8) & 0xff);
+}
+
+function encodeVersion1(setup) {
+	const name = setup.name;
+	const nameBytes = new TextEncoder().encode(name);
+	const values = setup.values;
+	const sameTireWidth = setup.sameTireWidth === true;
+	const rimText = String(values.rimInternalWidth ?? '').trim();
+	const hasRim = rimText !== '';
+	let flags = 0;
+	if (sameTireWidth) flags |= 1;
+	if (hasRim) flags |= 2;
+
+	const bytes = [1, flags, nameBytes.length, ...nameBytes];
+	pushUint16(bytes, packNumber('totalWeight', values.totalWeight));
+	bytes.push(
+		V1_BIKE_TYPES.indexOf(values.bikeType),
+		V1_WHEEL_SIZES.indexOf(values.wheelSize),
+		V1_TUBE_TYPES.indexOf(values.tubeType),
+		V1_SURFACES.indexOf(values.surface),
+		V1_PRIORITIES.indexOf(values.priority)
+	);
+	pushUint16(bytes, packNumber('tireWidthFront', values.tireWidthFront));
+	if (!sameTireWidth) pushUint16(bytes, packNumber('tireWidthRear', values.tireWidthRear));
+	if (hasRim) pushUint16(bytes, packNumber('rimInternalWidth', rimText));
+	pushUint16(bytes, crc16(bytes));
+	return encodeBytes(bytes);
+}
+
+function encodeVersion2(setup) {
+	const nameBytes = new TextEncoder().encode(setup.name);
+	const values = setup.values;
+	const sameTireWidth = setup.sameTireWidth === true;
+	const rimText = String(values.rimInternalWidth ?? '').trim();
+	const hasRim = rimText !== '';
+	const measuredFrontText = String(values.measuredWidthFront ?? '').trim();
+	const measuredRearText = String(values.measuredWidthRear ?? '').trim();
+	const hasMeasuredFront = measuredFrontText !== '';
+	const hasMeasuredRear = sameTireWidth ? false : measuredRearText !== '';
+	let flags = 0;
+	if (sameTireWidth) flags |= 1;
+	if (hasRim) flags |= 2;
+	if (hasMeasuredFront) flags |= 4;
+	if (hasMeasuredRear) flags |= 8;
+	const optionIndex = (key, value) =>
+		SELECT_OPTIONS[key].findIndex((option) => option.value === value);
+
+	const bytes = [2, flags, nameBytes.length, ...nameBytes];
+	pushUint16(bytes, packNumber('totalWeight', values.totalWeight));
+	bytes.push(
+		optionIndex('bikeType', values.bikeType),
+		optionIndex('wheelSize', values.wheelSize),
+		optionIndex('tubeType', values.tubeType),
+		optionIndex('surface', values.surface),
+		optionIndex('conditions', values.conditions),
+		optionIndex('priority', values.priority)
+	);
+	pushUint16(bytes, packNumber('tireWidthFront', values.tireWidthFront));
+	if (!sameTireWidth) pushUint16(bytes, packNumber('tireWidthRear', values.tireWidthRear));
+	if (hasRim) pushUint16(bytes, packNumber('rimInternalWidth', rimText));
+	if (hasMeasuredFront) pushUint16(bytes, packNumber('measuredWidthFront', measuredFrontText));
+	if (hasMeasuredRear) pushUint16(bytes, packNumber('measuredWidthRear', measuredRearText));
+	pushUint16(bytes, crc16(bytes));
+	return encodeBytes(bytes);
+}
+
 function setup(overrides) {
 	return {
 		...BASELINE,
@@ -105,17 +194,9 @@ describe('share code', () => {
 
 		expect(decoded.name).toBe('Worked example');
 		expect(decoded.sameTireWidth).toBe(true);
-		expect(decoded.values).toEqual({
-			totalWeight: '75',
-			bikeType: 'gravel',
-			wheelSize: '622',
-			tubeType: 'tubeless_hooked',
-			surface: 'cracked_asphalt',
-			priority: 'balanced',
-			tireWidthFront: '40',
-			tireWidthRear: '40',
-			rimInternalWidth: '22'
-		});
+		expect(decoded.tireWidthMode).toBe('nominal');
+		expect(decoded.tireWidthUnit).toBe('mm');
+		expect(decoded.values).toEqual(BASELINE.values);
 		expect(Object.keys(decoded.values).sort()).toEqual([...ALL_KEYS].sort());
 	});
 
@@ -144,15 +225,88 @@ describe('share code', () => {
 		expect(decoded.values.tireWidthRear).toBe('40');
 	});
 
-	test('split width round trips', () => {
+	test('same width ignores a rear measured width and reuses the front measured width', () => {
 		const code = encodeShareCode(
-			setup({ sameTireWidth: false, values: { tireWidthRear: '42' } })
+			setup({
+				tireWidthMode: 'measured',
+				values: {
+					measuredWidthFront: '42.5',
+					measuredWidthRear: '99'
+				}
+			})
+		);
+		const decoded = decodeShareCode(code);
+
+		expect(decoded.sameTireWidth).toBe(true);
+		expect(decoded.tireWidthMode).toBe('measured');
+		expect(decoded.values.measuredWidthFront).toBe('42.5');
+		expect(decoded.values.measuredWidthRear).toBe('42.5');
+	});
+
+	test('split width and measured widths round trip in measured mode', () => {
+		const code = encodeShareCode(
+			setup({
+				sameTireWidth: false,
+				tireWidthMode: 'measured',
+				values: {
+					measuredWidthFront: '41.2',
+					measuredWidthRear: '43.4'
+				}
+			})
 		);
 		const decoded = decodeShareCode(code);
 
 		expect(decoded.sameTireWidth).toBe(false);
-		expect(decoded.values.tireWidthFront).toBe('40');
-		expect(decoded.values.tireWidthRear).toBe('42');
+		expect(decoded.tireWidthMode).toBe('measured');
+		expect(decoded.values.tireWidthFront).toBe('');
+		expect(decoded.values.tireWidthRear).toBe('');
+		expect(decoded.values.measuredWidthFront).toBe('41.2');
+		expect(decoded.values.measuredWidthRear).toBe('43.4');
+	});
+
+	test('measured mode requires a front width', () => {
+		const code = encodeShareCode(
+			setup({
+				sameTireWidth: false,
+				tireWidthMode: 'measured',
+				values: { measuredWidthFront: '', measuredWidthRear: '43.4' }
+			})
+		);
+
+		expect(code).toBeNull();
+	});
+
+	test('inches and measured mode round trip', () => {
+		const code = encodeShareCode(
+			setup({
+				tireWidthMode: 'measured',
+				tireWidthUnit: 'in',
+				values: { measuredWidthFront: '1.75', measuredWidthRear: '1.5' }
+			})
+		);
+		const decoded = decodeShareCode(code);
+
+		expect(decoded.tireWidthMode).toBe('measured');
+		expect(decoded.tireWidthUnit).toBe('in');
+		expect(decoded.values.measuredWidthFront).toBe('1.75');
+		expect(decoded.values.measuredWidthRear).toBe('1.75');
+	});
+
+	test('split nominal inch widths round trip', () => {
+		const code = encodeShareCode(
+			setup({
+				sameTireWidth: false,
+				tireWidthUnit: 'in',
+				values: { tireWidthFront: '1.5', tireWidthRear: '1.75' }
+			})
+		);
+		const decoded = decodeShareCode(code);
+
+		expect(decoded.sameTireWidth).toBe(false);
+		expect(decoded.tireWidthMode).toBe('nominal');
+		expect(decoded.tireWidthUnit).toBe('in');
+		expect(decoded.values.tireWidthFront).toBe('1.5');
+		expect(decoded.values.tireWidthRear).toBe('1.75');
 	});
 
 	test('a blank rim width round trips', () => {
@@ -182,6 +336,23 @@ describe('share code', () => {
 		expect(encodeShareCode(setup({ values: { bikeType: 'rocket' } }))).toBeNull();
 		expect(encodeShareCode(setup({ values: { rimInternalWidth: '99' } }))).toBeNull();
 		expect(
+			encodeShareCode(setup({ tireWidthMode: 'measured', values: { measuredWidthFront: '99' } }))
+		).toBeNull();
+		expect(
+			encodeShareCode(
+				setup({
+					sameTireWidth: false,
+					tireWidthMode: 'measured',
+					values: { measuredWidthFront: '40', measuredWidthRear: '99' }
+				})
+			)
+		).toBeNull();
+		expect(encodeShareCode(setup({ tireWidthMode: 'sidewall' }))).toBeNull();
+		expect(encodeShareCode(setup({ tireWidthUnit: 'cm' }))).toBeNull();
+		expect(encodeShareCode(setup({ values: { conditions: '' } }))).toBeNull();
+		expect(encodeShareCode(setup({ values: { priority: 'protection' } }))).toBeNull();
+		expect(encodeShareCode(setup({ values: { tubeType: 'tpu_gravel' } }))).toBeNull();
+		expect(
 			encodeShareCode(setup({ sameTireWidth: false, values: { tireWidthRear: '' } }))
 		).toBeNull();
 	});
@@ -207,12 +378,12 @@ describe('share code', () => {
 
 	test('rejects a wrong version', () => {
 		const code = encodeShareCode(BASELINE);
-		expect(decodeShareCode(mutate(code, (bytes) => (bytes[0] = 2)))).toBeNull();
+		expect(decodeShareCode(mutate(code, (bytes) => (bytes[0] = 4)))).toBeNull();
 	});
 
 	test('rejects unknown flags', () => {
 		const code = encodeShareCode(BASELINE);
-		expect(decodeShareCode(mutate(code, (bytes) => (bytes[1] = 0x04)))).toBeNull();
+		expect(decodeShareCode(mutate(code, (bytes) => (bytes[1] = 0x10)))).toBeNull();
 	});
 
 	test('rejects an unknown enum value', () => {
@@ -233,5 +404,82 @@ describe('share code', () => {
 	test('rejects an empty name inside a code', () => {
 		const code = encodeShareCode(BASELINE);
 		expect(decodeShareCode(mutate(code, (bytes) => (bytes[2] = 0)))).toBeNull();
+	});
+
+	test('decodes a version 1 code with defaults for new inputs', () => {
+		const code = encodeVersion1(BASELINE);
+		const decoded = decodeShareCode(code);
+
+		expect(decoded.values.conditions).toBe('mixed');
+		expect(decoded.values.measuredWidthFront).toBe('');
+		expect(decoded.values.measuredWidthRear).toBe('');
+		expect(decoded.values.tubeType).toBe('tubeless_hooked');
+		expect(decoded.values.priority).toBe('balanced');
+		expect(decoded.tireWidthMode).toBe('nominal');
+		expect(decoded.tireWidthUnit).toBe('mm');
+		expect(decoded.legacyPriority).toBeUndefined();
+	});
+
+	test('maps legacy version 1 TPU and protection values', () => {
+		const gravelCode = encodeVersion1(
+			setup({
+				values: { tubeType: 'tpu_gravel', priority: 'protection' }
+			})
+		);
+		const lightCode = encodeVersion1(setup({ values: { tubeType: 'tpu_light' } }));
+
+		const gravel = decodeShareCode(gravelCode);
+		const light = decodeShareCode(lightCode);
+
+		expect(gravel.values.tubeType).toBe('tpu');
+		expect(gravel.values.priority).toBe('balanced');
+		expect(gravel.legacyPriority).toBe(true);
+		expect(light.values.tubeType).toBe('tpu');
+		expect(light.values.priority).toBe('balanced');
+		expect(light.legacyPriority).toBeUndefined();
+	});
+
+	test('rejects version 1 codes with unknown flags', () => {
+		const code = mutate(encodeVersion1(BASELINE), (bytes) => (bytes[1] = 0x04));
+		expect(decodeShareCode(code)).toBeNull();
+	});
+
+	test('decodes a version 2 code with nominal widths', () => {
+		const decoded = decodeShareCode(
+			encodeVersion2(
+				setup({
+					name: 'Version 2 nominal',
+					values: { tireWidthFront: '40', tireWidthRear: '40' }
+				})
+			)
+		);
+
+		expect(decoded.name).toBe('Version 2 nominal');
+		expect(decoded.tireWidthMode).toBe('nominal');
+		expect(decoded.tireWidthUnit).toBe('mm');
+		expect(decoded.values.tireWidthFront).toBe('40');
+		expect(decoded.values.measuredWidthFront).toBe('');
+	});
+
+	test('a version 2 code with measured widths switches to measured mode', () => {
+		const decoded = decodeShareCode(
+			encodeVersion2(
+				setup({
+					name: 'Version 2 measured',
+					sameTireWidth: false,
+					values: {
+						tireWidthRear: '42',
+						measuredWidthFront: '41.2',
+						measuredWidthRear: '43.4'
+					}
+				})
+			)
+		);
+
+		expect(decoded.tireWidthMode).toBe('measured');
+		expect(decoded.tireWidthUnit).toBe('mm');
+		expect(decoded.values.tireWidthFront).toBe('40');
+		expect(decoded.values.measuredWidthFront).toBe('41.2');
+		expect(decoded.values.measuredWidthRear).toBe('43.4');
 	});
 });

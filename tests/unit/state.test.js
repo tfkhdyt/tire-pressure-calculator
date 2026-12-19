@@ -8,9 +8,12 @@ const BASELINE = {
 	wheelSize: '622',
 	rimInternalWidth: '22',
 	tireWidthFront: '40',
+	measuredWidthFront: '',
 	tireWidthRear: '40',
+	measuredWidthRear: '',
 	tubeType: 'tubeless_hooked',
 	surface: 'cracked_asphalt',
+	conditions: 'dry',
 	priority: 'balanced'
 };
 
@@ -30,6 +33,7 @@ function makeCalculator() {
 describe('calculator state', () => {
 	test('requires every required input before calculate is enabled', () => {
 		const calc = new CalculatorState();
+		expect(calc.values.conditions).toBe('mixed');
 		expect(calc.canCalculate).toBe(false);
 		expect(calc.canSave).toBe(false);
 
@@ -45,6 +49,142 @@ describe('calculator state', () => {
 
 		calc.sameTireWidth = false;
 		expect(calc.canCalculate).toBe(false);
+	});
+
+	test('conditions is required', () => {
+		const calc = makeCalculator();
+		calc.values.conditions = '';
+		expect(calc.canCalculate).toBe(false);
+		expect(calc.canSave).toBe(false);
+	});
+
+	test('a measured front width applies to both wheels while same width is on', () => {
+		const calc = makeCalculator();
+		calc.setTireWidthMode('measured');
+		calc.values.measuredWidthFront = '42.5';
+		calc.values.measuredWidthRear = '999';
+		calc.calculate();
+
+		expect(calc.errors).toEqual({});
+		expect(calc.output.result.effWidthFront).toBe('42.5');
+		expect(calc.output.result.effWidthRear).toBe('42.5');
+
+		calc.sameTireWidth = false;
+		expect(calc.canSave).toBe(false);
+	});
+
+	test('nominal mode ignores measured values', () => {
+		const calc = makeCalculator();
+		calc.values.measuredWidthFront = '42.5';
+		calc.calculate();
+
+		expect(calc.output.result.effWidthFront).toBe('40.8');
+		expect(calc.output.result.widthSourceFront).toBe('given');
+	});
+
+	test('measured mode requires and uses the measured width', () => {
+		const calc = makeCalculator();
+		calc.setTireWidthMode('measured');
+		calc.calculate();
+
+		expect(calc.canCalculate).toBe(false);
+		expect(calc.missing.map((item) => item.key)).toContain('measuredWidthFront');
+
+		calc.values.measuredWidthFront = '42.5';
+		calc.calculate();
+
+		expect(calc.canCalculate).toBe(true);
+		expect(calc.output.result.widthSourceFront).toBe('measured');
+		expect(calc.output.result.targetFront).toBe(31);
+		expect(calc.output.result.targetRear).toBe(34);
+	});
+
+	test('switches between millimetres and inches and converts values', () => {
+		const calc = makeCalculator();
+		calc.setTireWidthUnit('in');
+
+		expect(calc.tireWidthUnit).toBe('in');
+		expect(calc.values.tireWidthFront).toBe('1.57');
+		expect(calc.values.tireWidthRear).toBe('1.57');
+
+		calc.calculate();
+		expect(calc.output.result.targetFront).toBe(33);
+		expect(calc.output.result.targetRear).toBe(36);
+
+		calc.setTireWidthUnit('mm');
+		expect(calc.values.tireWidthFront).toBe('39.88');
+	});
+
+	test('inch validation uses the inch display range', () => {
+		const calc = makeCalculator();
+		calc.setTireWidthUnit('in');
+		calc.values.tireWidthFront = '0.9';
+		calc.calculate();
+
+		expect(calc.errors.tireWidthFront).toBe(
+			'Front tire width must be between 0.91 and 2.55.'
+		);
+		expect(calc.output).toBeNull();
+	});
+
+	test('applies a setup with measured inch widths and keeps its choices', () => {
+		const calc = new CalculatorState();
+		calc.applySetup({
+			name: 'Measured setup',
+			values: {
+				...BASELINE,
+				tireWidthFront: '',
+				tireWidthRear: '',
+				measuredWidthFront: '1.75',
+				measuredWidthRear: '1.75'
+			},
+			sameTireWidth: true,
+			tireWidthMode: 'measured',
+			tireWidthUnit: 'in'
+		});
+
+		expect(calc.tireWidthMode).toBe('measured');
+		expect(calc.tireWidthUnit).toBe('in');
+		expect(calc.output.result.widthSourceFront).toBe('measured');
+		expect(calc.output.result.effWidthFront).toBe('44.4');
+	});
+
+	test('an older setup with measured widths switches to measured mode', () => {
+		const calc = new CalculatorState();
+		calc.applySetup({
+			name: 'Old measured setup',
+			values: {
+				...BASELINE,
+				measuredWidthFront: '42.5',
+				measuredWidthRear: '42.5'
+			},
+			sameTireWidth: true
+		});
+
+		expect(calc.tireWidthMode).toBe('measured');
+		expect(calc.tireWidthUnit).toBe('mm');
+		expect(calc.output.result.effWidthFront).toBe('42.5');
+	});
+
+	test('maps legacy saved setup values and shows a migration notice', () => {
+		const calc = new CalculatorState();
+		calc.applySetup({
+			name: 'Old setup',
+			values: {
+				...BASELINE,
+				tubeType: 'tpu_gravel',
+				priority: 'protection',
+				conditions: ''
+			},
+			sameTireWidth: true
+		});
+
+		expect(calc.values.tubeType).toBe('tpu');
+		expect(calc.values.priority).toBe('balanced');
+		expect(calc.values.conditions).toBe('mixed');
+		expect(calc.migrationNotice).toContain('protection priority');
+		expect(calc.output.result.targetFront).toBe(34);
+		expect(calc.output.result.targetRear).toBe(37);
 	});
 
 	test('calculates the worked example', () => {
@@ -191,6 +331,7 @@ describe('calculator state', () => {
 		calc.clearAll();
 
 		expect(calc.values.totalWeight).toBe('');
+		expect(calc.values.conditions).toBe('mixed');
 		expect(calc.sameTireWidth).toBe(true);
 		expect(calc.output).toBeNull();
 		expect(calc.submitted).toBe(false);

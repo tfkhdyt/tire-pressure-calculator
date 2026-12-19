@@ -4,6 +4,7 @@
 	let {
 		id,
 		label,
+		class: className = '',
 		help = '',
 		tip = '',
 		hint = '',
@@ -17,6 +18,8 @@
 		max,
 		step,
 		inputmode,
+		onchange = undefined,
+		addon = undefined,
 		value = $bindable(''),
 		children
 	} = $props();
@@ -27,7 +30,7 @@
 	const open = $derived(tooltip.open === id);
 </script>
 
-<div class="field">
+<div class="field {className}">
 	<div class="label-row">
 		<label for={id}>
 			{label}{#if required}<span class="req" aria-hidden="true">*</span><span class="visually-hidden">{' (required)'}</span>{/if}
@@ -53,25 +56,29 @@
 	</div>
 
 	{#if type === 'number'}
-		<input
-			type="number"
-			id={id}
-			bind:value
-			{inputmode}
-			{min}
-			{max}
-			{step}
-			{placeholder}
-			required={required}
-			aria-required={required ? 'true' : undefined}
-			aria-invalid={invalid ? 'true' : undefined}
-			aria-describedby={describedby || undefined}
-			class:invalid
-		/>
+		<div class="input-row">
+			<input
+				type="number"
+				id={id}
+				bind:value
+				{inputmode}
+				{min}
+				{max}
+				{step}
+				{placeholder}
+				required={required}
+				aria-required={required ? 'true' : undefined}
+				aria-invalid={invalid ? 'true' : undefined}
+				aria-describedby={describedby || undefined}
+				class:invalid
+			/>
+			{@render addon?.()}
+		</div>
 	{:else}
 		<select
 			id={id}
 			bind:value
+			onchange={(event) => onchange?.(event)}
 			required={required}
 			aria-required={required ? 'true' : undefined}
 			aria-invalid={invalid ? 'true' : undefined}

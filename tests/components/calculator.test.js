@@ -12,9 +12,12 @@ const BASELINE_SETUP = {
 		wheelSize: '622',
 		rimInternalWidth: '22',
 		tireWidthFront: '40',
+		measuredWidthFront: '',
 		tireWidthRear: '40',
+		measuredWidthRear: '',
 		tubeType: 'tubeless_hooked',
 		surface: 'cracked_asphalt',
+		conditions: 'dry',
 		priority: 'balanced'
 	},
 	sameTireWidth: true
@@ -22,13 +25,14 @@ const BASELINE_SETUP = {
 
 async function fillBaseline(user) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
-	await user.selectOptions(screen.getByLabelText(/Bicycle type and posture/), 'gravel');
-	await user.selectOptions(screen.getByLabelText(/Wheel size/), '622');
+	await user.click(screen.getByRole('radio', { name: /^Gravel/ }));
+	await user.click(screen.getByRole('radio', { name: /^700c/ }));
 	await user.type(screen.getByLabelText(/Rim internal width/), '22');
-	await user.type(screen.getByLabelText(/^Tire width/), '40');
-	await user.selectOptions(screen.getByLabelText(/Tube or tubeless system/), 'tubeless_hooked');
-	await user.selectOptions(screen.getByLabelText(/Road surface/), 'cracked_asphalt');
-	await user.selectOptions(screen.getByLabelText(/Main priority/), 'balanced');
+	await user.type(screen.getByLabelText(/^Tire width \(mm\)/), '40');
+	await user.click(screen.getByRole('radio', { name: /^Tubeless Hooked rim/ }));
+	await user.click(screen.getByRole('radio', { name: /^Worn/ }));
+	await user.click(screen.getByRole('radio', { name: /^Dry$/ }));
+	await user.click(screen.getByRole('radio', { name: /^Balanced/ }));
 }
 
 describe('calculator page', () => {
@@ -39,6 +43,7 @@ describe('calculator page', () => {
 
 	test('calculate is disabled until the required inputs are complete', async () => {
 		render(Page);
+		expect(screen.getByRole('radio', { name: /^Mixed$/ })).toBeChecked();
 		expect(screen.getByRole('button', { name: /Calculate/ })).toBeDisabled();
 	});
 
@@ -87,8 +92,8 @@ describe('calculator page', () => {
 
 		expect(await screen.findByText('33 psi')).toBeInTheDocument();
 		expect(screen.getByText('36 psi')).toBeInTheDocument();
-		expect(screen.getByText(/Range: 32 to 34 psi/)).toBeInTheDocument();
-		expect(screen.getByText(/Range: 35 to 37 psi/)).toBeInTheDocument();
+		expect(screen.getByText(/Range: 31 to 35 psi/)).toBeInTheDocument();
+		expect(screen.getByText(/Range: 34 to 38 psi/)).toBeInTheDocument();
 		expect(screen.getByText(/Minimum safe pressure: 30 psi/)).toBeInTheDocument();
 		expect(screen.getByText(/Minimum safe pressure: 33 psi/)).toBeInTheDocument();
 	});
@@ -105,7 +110,7 @@ describe('calculator page', () => {
 		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
 		expect(screen.getByText('Required Fields Needed')).toBeInTheDocument();
 		expect(screen.getByLabelText(/Total weight/)).toHaveValue(null);
-		expect(screen.getByLabelText(/^Tire width/)).toHaveValue(null);
+		expect(screen.getByLabelText(/^Tire width \(mm\)/)).toHaveValue(null);
 	});
 
 	test('an invalid weight shows a field error and no result', async () => {
@@ -132,11 +137,55 @@ describe('calculator page', () => {
 		await fillBaseline(user);
 
 		expect(screen.queryByLabelText(/Rear tire width/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(/Measured tire width/)).not.toBeInTheDocument();
 
 		await user.click(screen.getByLabelText('Same width front and rear'));
 
 		expect(screen.getByLabelText(/Rear tire width/)).toBeInTheDocument();
 		expect(screen.getByLabelText(/Front tire width/)).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Measured tire width/)).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole('radio', { name: /Measured width/ }));
+
+		expect(screen.getByLabelText(/Rear measured tire width/)).toBeInTheDocument();
+		expect(screen.getByLabelText(/Front measured tire width/)).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Front tire width/)).not.toBeInTheDocument();
+	});
+
+	test('a measured tire width replaces the nominal width input', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+
+		await user.click(screen.getByRole('radio', { name: /Measured width/ }));
+		expect(screen.queryByLabelText(/^Tire width \(mm\)/)).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /Calculate/ })).toBeDisabled();
+
+		await user.type(screen.getByLabelText(/^Measured tire width \(mm\)/), '42.5');
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+
+		expect(
+			await screen.findByText(
+				/Front 42.5 mm \(measured\) \/ Rear 42.5 mm \(measured\)/
+			)
+		).toBeInTheDocument();
+		expect(screen.getByText('31 psi')).toBeInTheDocument();
+		expect(screen.getByText('34 psi')).toBeInTheDocument();
+	});
+
+	test('switches tire width inputs to inches and keeps the result', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+
+		await user.click(screen.getByRole('radio', { name: /Inches/ }));
+		const width = screen.getByLabelText(/^Tire width \(in\)/);
+		expect(width).toHaveValue(1.57);
+		expect(screen.queryByLabelText(/^Tire width \(mm\)/)).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		expect(await screen.findByText('33 psi')).toBeInTheDocument();
+		expect(screen.getByText('36 psi')).toBeInTheDocument();
 	});
 
 	test('saves a setup, changes the form, then loads the saved values', async () => {

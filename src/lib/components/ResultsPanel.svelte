@@ -10,6 +10,12 @@
 	const view = $derived.by(() => {
 		if (!calc.output) return null;
 		const { params, result } = calc.output;
+		const widthNote = (source) =>
+			source === 'measured'
+				? ' (measured)'
+				: source === 'estimated'
+					? ' (estimated from tire width)'
+					: '';
 		return {
 			frontText: formatPressure(result.targetFront),
 			rearText: formatPressure(result.targetRear),
@@ -19,7 +25,8 @@
 			rearFloorText: formatPressure(result.floorRear),
 			frontAlt: '(' + formatSecondaryPressure(result.targetFront) + ')',
 			rearAlt: '(' + formatSecondaryPressure(result.targetRear) + ')',
-			widthNote: result.rimEstimated ? ' (estimated from tire width)' : '',
+			frontWidthNote: widthNote(result.widthSourceFront),
+			rearWidthNote: widthNote(result.widthSourceRear),
 			result,
 			params
 		};
@@ -89,9 +96,8 @@
 		<div class="meta-item">
 			<strong>Effective tire width</strong>
 			<span>
-				Front {view ? view.result.effWidthFront : '--'} mm / Rear {view
-					? view.result.effWidthRear
-					: '--'} mm{view ? view.widthNote : ''}
+				Front {view ? view.result.effWidthFront : '--'} mm{view ? view.frontWidthNote : ''} /
+				Rear {view ? view.result.effWidthRear : '--'} mm{view ? view.rearWidthNote : ''}
 			</span>
 		</div>
 	</div>
@@ -101,6 +107,12 @@
 			<div class="notice danger">
 				<h3>Share Code Not Valid</h3>
 				<p>{calc.shareCodeError}</p>
+			</div>
+		{/if}
+		{#if calc.migrationNotice}
+			<div class="notice info">
+				<h3>Setup Migrated</h3>
+				<p>{calc.migrationNotice}</p>
 			</div>
 		{/if}
 		{#if calc.showMissing && Object.keys(calc.errors).length > 0}
@@ -131,7 +143,7 @@
 			</div>
 		{/if}
 
-		{#if view && (view.params.tubeType === 'tpu_gravel' || view.params.tubeType === 'tpu_light')}
+		{#if view && view.params.tubeType === 'tpu'}
 			<div class="notice info">
 				<h3>TPU Tube Rules</h3>
 				<ul>

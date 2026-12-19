@@ -39,14 +39,15 @@ Required inputs:
 - **Total weight**: rider, bicycle, water, and bags, in kg.
 - **Bicycle type**: frame and handlebar shape. It sets the load split.
 - **Wheel size**: bead seat diameter in mm.
-- **Tire width**: nominal width in mm. The rear width can differ from the front.
+- **Tire width**: choose **Nominal width** to use the number on the tire sidewall, or **Measured width** to use the widest point of the mounted casing. Only the selected input is shown and used. Enter the front and rear width in mm or inches. The rear width can differ from the front.
 - **Tube system**: inner tube or tubeless setup, including the rim type.
-- **Surface**: road or trail condition.
-- **Priority**: comfort, efficiency, protection, or a balance of these.
+- **Surface**: smooth pavement, worn pavement, poor pavement, or rough gravel or dirt road.
+- **Conditions**: dry, mixed (default), or wet.
+- **Priority**: comfort, efficiency, or a balance of these.
 
 Optional inputs:
 
-- **Rim internal width**: distance between the rim walls in mm. Leave it blank to estimate it from tire width.
+- **Rim internal width**: distance between the rim walls in mm, from 13 to 35 mm. Leave it blank to estimate it from nominal tire width. It does not change the result when **Measured width** is selected.
 
 Display choice:
 
@@ -55,19 +56,21 @@ Display choice:
 For each wheel the page shows:
 
 - **Recommended pressure**: the pressure to start from, in psi with the same value in bar below it.
-- **Range**: the band around that pressure. Its lower end never falls below the minimum safe pressure.
-- **Minimum safe pressure**: the lowest pressure the estimate allows.
+- **Range**: the band around that pressure. It is 5 percent of the target, with a minimum of 1 psi. Its lower end never falls below the minimum safe pressure. A hookless rim caps the high end at 72 psi.
+- **Minimum safe pressure**: the lowest pressure the estimate allows. It uses the base pressure only, with 0.90 for tubeless systems and 1.00 for tube systems. Priority, surface, and conditions do not change it.
 - **Wheel load** and **Effective tire width**, shown below the estimate.
 
 See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for every option, input range, and multiplier.
 
 ## Saved setups
 
-The Saved setups card sits below the results card in the right column. It starts collapsed; select the Saved setups heading to expand or collapse it. The card saves a named set of the inputs above, including the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the setup name. To fill the form and recompute the result, select a saved setup and choose Load.
+The Saved setups card sits below the results card in the right column. It starts collapsed; select the Saved setups heading to expand or collapse it. The card saves a named set of the inputs above, including the tire width input choice, the tire width unit, and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the setup name. To fill the form and recompute the result, select a saved setup and choose Load.
 
 Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups.
 
 Choose Share to open a dialog with a Share code and a Share link. The code holds the setup name and inputs. The link puts the code in the page address. Send either one to another rider. The code does not expire and does not change when the setup changes; an edit makes a new code.
+
+Share codes use version 3. A version 3 code holds the tire width input choice and the unit, with one tire width per wheel in millimetres. The decoder still reads version 1 and version 2 codes. A version 2 code uses millimetres, and it uses Measured width when it has a measured width or Nominal width when it does not. A version 1 code uses Mixed for Conditions and leaves measured widths blank. Old TPU tube values become the single TPU tube option. A removed protection priority becomes Balanced, and the page shows a notice. Saved setups with an old TPU tube or protection priority get the same mapping when they load.
 
 To open a setup from a code, open the Saved setups card and paste the code or the full link into **Load from Share code**, then choose **Load code**. The form fills, and a notice with an **Add to saved setups** button appears. Add saves the setup if the name is free. If the name is taken, the Add action opens the save dialog with the conflict message. Saving or loading a saved setup does not change the page address.
 
@@ -83,21 +86,24 @@ This setup is used throughout the methodology page:
 - 22 mm rim internal width
 - 40 mm tire on both wheels
 - Tubeless on a hooked rim
-- Asphalt with cracks and small holes
+- Worn pavement
+- Dry conditions
 - Balanced priority
 
-It gives **33 psi front** and **36 psi rear**. The range is 32 to 34 psi front and 35 to 37 psi rear. The minimum safe pressure is 30 psi front and 33 psi rear. The wheel load is 35.3 kg front and 39.8 kg rear, and the effective tire width is 40.8 mm on each wheel.
+Measure the actual tires if you can. Choose **Measured width** in **Tire width input** to use a measured width in place of nominal width and rim width.
+
+It gives **33 psi front** and **36 psi rear**. The range is 31 to 35 psi front and 34 to 38 psi rear. The minimum safe pressure is 30 psi front and 33 psi rear. The wheel load is 35.3 kg front and 39.8 kg rear, and the effective tire width is 40.8 mm on each wheel.
 
 A Share link carries the setup in a Share code, so one link reproduces the estimate:
 
 ```text
-https://tire-pressure.hidayat.dev/?s=041GWNVFE9NPAS10CNW62VBGDHJT03R0001G20D40T206CNZ
+https://tire-pressure.hidayat.dev/?s=0C1GWNVFE9NPAS10CNW62VBGDHJT03R000102001MG3880YHFR
 ```
 
 The Share code is:
 
 ```text
-041G-WNVF-E9NP-AS10-CNW6-2VBG-DHJT-03R0-001G-20D4-0T20-6CNZ
+0C1G-WNVF-E9NP-AS10-CNW6-2VBG-DHJT-03R0-0010-2001-MG38-80YH-FR
 ```
 
 The code holds the name "Worked example" and the inputs above. A receiver can open the link, or paste the code or the full link into **Load from Share code** in the Saved setups card. The old `.html` paths still redirect to the clean page path, and the query string is kept. Old input query links are not read; they open an empty form.
@@ -105,18 +111,19 @@ The code holds the name "Worked example" and the inputs above. A receiver can op
 ## How the estimate works
 
 - The calculator splits total weight between the wheels. It moves the starting share halfway toward an even split before it uses it.
-- It finds the effective tire width from tire width and rim width. A blank rim width becomes `clamp(tire width x 0.55, 15, 32)` mm.
+- It finds the effective tire width from the measured tire width when **Measured width** is selected. When **Nominal width** is selected, it uses the nominal tire width and rim width. A blank rim width becomes `clamp(tire width x 0.55, 15, 32)` mm.
 - It scales from one calibration point: 30.0 psi for a 65 kg rider and bicycle on a gravel type, with a 40 mm tire on a 22 mm rim and a 700c wheel. The exponents are 0.80 for wheel load, minus 1.58 for effective tire width, and 0.22 for wheel size.
-- Priority and surface factors multiply together. The tube system factor applies after that.
-- The minimum safe pressure uses the pressure before the tube system factor. Its factor is 0.84 for tubeless systems and 0.935 otherwise.
-- The range is one psi below and one psi above the recommended pressure. A gravel TPU tube gives the recommended pressure to one psi above it instead.
-- A hookless rim sets a maximum safe pressure of 72.5 psi. A higher value shows 72 psi, with a range of 71 to 72 psi.
+- Priority, surface, and conditions factors multiply together. The tube system factor applies after that. TPU has a factor of 0.97.
+- The minimum safe pressure uses the base pressure before the priority, surface, and conditions factors. Its factor is 0.90 for tubeless systems and 1.00 for tube systems.
+- The range is a 5 percent band around the rounded target, with a minimum of 1 psi. Its low end never falls below the minimum safe pressure.
+- A hookless rim sets a maximum safe pressure of 72.5 psi. Targets above it show 72 psi, and the high end of the range never goes above 72 psi.
+- The public calculator comparison set is in [docs/validation.md](./docs/validation.md).
 
 The full arithmetic, all factor tables, and the limits of the model are on the [methodology page](https://tire-pressure.hidayat.dev/methodology).
 
 ## Limits
 
-- The model is empirical and scaled from one calibration point. No research paper or test data in this repository supports the exponents or the multipliers.
+- The model is empirical and scaled from one calibration point. The comparison set in `docs/validation.md` uses five public calculators, but they answer different questions and are not tire test data.
 - There is no temperature compensation, casing stiffness model, rolling resistance model, or brand specific table. Use another tool when you need those things.
 - At extreme inputs, a hookless rim cap can make the minimum safe pressure print above the recommended pressure. Check the tire and rim limits before you ride.
 - The page recalculates when you press **Calculate**, load a saved setup, or open a Share link.
@@ -142,7 +149,7 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
 - `static/` holds the manifest, the favicon, and the icons.
 
-Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the saved setup store, Share codes, theme resolution, the form flows, and the theme control.
+Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the public calculator validation set, the saved setup store, Share codes, theme resolution, the form flows, and the theme control.
 
 The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the three pages, the manifest, the icons, the service worker, and every local link exist in `build/`.
 
