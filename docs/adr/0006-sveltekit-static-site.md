@@ -17,7 +17,7 @@ The calculator was 669 lines of imperative DOM code. Form state, validation, res
 ## Consequences
 
 - A development server or an HTTP host is needed. The site no longer opens from `file://`.
-- The canonical page paths are `/`, `/methodology`, and `/privacy`. Cloudflare sends `/index.html`, `/methodology.html`, and `/privacy.html` to those paths with a 307, and the query string is kept. Share links and old links continue to work.
+- The canonical page paths are `/`, `/calculator`, `/methodology`, and `/privacy`. Cloudflare sends `/index.html`, `/calculator.html`, `/methodology.html`, and `/privacy.html` to those paths with a 307, and the query string is kept. Share links and old links continue to work.
 - `pnpm test` runs Vitest with jsdom and Testing Library. `pnpm test:build` checks the three prerendered pages, the manifest, the icons, the service worker entries, and every local link in `build/`.
 - The service worker precache list is generated. `src/sw.js` only holds the cache name, the navigation map, and the fetch strategy.
 - Icons come from `@lucide/svelte`. The inline SVG sprite and the old icon test are gone.

@@ -56,7 +56,7 @@
 </script>
 
 <section class="card">
-	<h2>Recommended pressure</h2>
+	<h2 id="resultsHeading" tabindex="-1">Recommended pressure</h2>
 	<p class="visually-hidden" id="resultAnnouncement" role="status" aria-live="polite">
 		{announcement}
 	</p>

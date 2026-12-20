@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { encodeShareCode } from '#lib/share-code.js';
-import Page from '../../src/routes/+page.svelte';
+import Page from '../../src/routes/calculator/+page.svelte';
 
 const BASELINE_SETUP = {
 	name: 'Worked example',
@@ -37,11 +37,12 @@ async function fillBaseline(user) {
 
 describe('calculator page', () => {
 	beforeEach(() => {
-		window.history.replaceState({}, '', '/');
+		window.history.replaceState({}, '', '/calculator');
 		window.localStorage.clear();
 	});
 
 	test('calculate is disabled until the required inputs are complete', async () => {
+		const user = userEvent.setup();
 		render(Page);
 		expect(screen.getByRole('radio', { name: /^Mixed$/ })).toBeChecked();
 		expect(screen.getByRole('button', { name: /Calculate/ })).toBeDisabled();
@@ -49,7 +50,7 @@ describe('calculator page', () => {
 
 	test('a complete Share link shows the result as soon as the page opens', async () => {
 		const code = encodeShareCode(BASELINE_SETUP);
-		window.history.replaceState({}, '', '/?s=' + code);
+		window.history.replaceState({}, '', '/calculator?s=' + code);
 
 		render(Page);
 
@@ -61,7 +62,7 @@ describe('calculator page', () => {
 	});
 
 	test('an invalid Share link shows a notice and no result', async () => {
-		window.history.replaceState({}, '', '/?s=NOT-A-CODE');
+		window.history.replaceState({}, '', '/calculator?s=NOT-A-CODE');
 
 		render(Page);
 
@@ -71,10 +72,11 @@ describe('calculator page', () => {
 	});
 
 	test('old input link parameters are ignored', async () => {
+		const user = userEvent.setup();
 		window.history.replaceState(
 			{},
 			'',
-			'/?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
+			'/calculator?totalWeight=75&bikeType=gravel&wheelSize=622&tireWidthFront=40&tubeType=tubeless_hooked&surface=cracked_asphalt&priority=balanced'
 		);
 
 		render(Page);

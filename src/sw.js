@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tire-pressure-calculator-v3';
+const CACHE_NAME = 'tire-pressure-calculator-v4';
 
 const PRECACHE_URLS = self.__WB_MANIFEST.map((entry) =>
 	typeof entry === 'string' ? entry : entry.url
@@ -7,6 +7,8 @@ const PRECACHE_URLS = self.__WB_MANIFEST.map((entry) =>
 const NAVIGATION_URLS = {
 	'/': '/',
 	'/index.html': '/',
+	'/calculator': '/calculator',
+	'/calculator.html': '/calculator',
 	'/methodology': '/methodology',
 	'/methodology.html': '/methodology',
 	'/privacy': '/privacy',

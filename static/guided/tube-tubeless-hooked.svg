@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">Hooked rim cross-section</title>
+  <desc id="desc">Diagram of a hooked bicycle rim cross-section. An inward rim hook overlaps each tire bead and holds it in place.</desc>
+  <rect width="960" height="600" fill="#f4f8f5"/>
+  <text x="480" y="68" text-anchor="middle" font-family="system-ui, sans-serif" font-size="38" font-weight="700" fill="#1d2a22">Hooked rim</text>
+  <text x="480" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#5f6f65">The rim hook overlaps the tire bead.</text>
+
+  <path d="M210 460 L210 210 Q210 176 244 176 L338 176 Q364 176 364 202 L364 220 Q364 244 340 244 L306 244 L306 386 Q306 404 324 404 L636 404 Q654 404 654 386 L654 244 L620 244 Q596 244 596 220 L596 202 Q596 176 622 176 L716 176 Q750 176 750 210 L750 460 Z" fill="#a9c2b1" stroke="#26352b" stroke-width="5" stroke-linejoin="round"/>
+
+  <circle cx="342" cy="274" r="32" fill="#343f38" stroke="#1d2a22" stroke-width="5"/>
+  <circle cx="618" cy="274" r="32" fill="#343f38" stroke="#1d2a22" stroke-width="5"/>
+
+  <line x1="388" y1="162" x2="344" y2="198" stroke="#2e6b4f" stroke-width="4"/>
+  <circle cx="344" cy="198" r="6" fill="#2e6b4f"/>
+  <text x="398" y="158" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#2e6b4f">Rim hook</text>
+
+  <line x1="430" y1="334" x2="368" y2="288" stroke="#2e6b4f" stroke-width="4"/>
+  <circle cx="368" cy="288" r="6" fill="#2e6b4f"/>
+  <text x="440" y="350" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#2e6b4f">Tire bead</text>
+
+  <text x="480" y="530" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" fill="#1d2a22">The hook locks the bead on the rim.</text>
+</svg>

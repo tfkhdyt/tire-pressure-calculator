@@ -1,64 +1,21 @@
 <script>
 	import { tick } from 'svelte';
-	import {
-		Armchair,
-		Calculator,
-		CloudRain,
-		CloudSun,
-		Eraser,
-		Gauge,
-		Scale,
-		Sun
-	} from '@lucide/svelte';
+	import { Calculator, Compass, Eraser } from '@lucide/svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
 	import Field from './Field.svelte';
 	import TireWidthSetup from './TireWidthSetup.svelte';
 	import UnitToggle from './UnitToggle.svelte';
+	import {
+		bikeTypeOptions,
+		conditionOptions,
+		priorityOptions,
+		surfaceOptions,
+		tubeTypeOptions,
+		wheelSizeOptions
+	} from '#lib/calculator/options.js';
 	import { FIELD_META, tireWidthLabel, widthDisplayRule } from '#lib/calculator/fields.js';
 
-	let { calc, onclear } = $props();
-
-	const bikeTypeOptions = [
-		{ value: 'gravel', title: 'Gravel', subtitle: 'Endurance road' },
-		{ value: 'road_aero', title: 'Race road', subtitle: 'Aero, drop bar' },
-		{ value: 'hybrid', title: 'Upright', subtitle: 'Flat bar or MTB' },
-		{ value: 'folding', title: 'Folding', subtitle: 'Compact bicycle' }
-	];
-
-	const wheelSizeOptions = [
-		{ value: '622', title: '700c / 29 in', subtitle: '622 mm' },
-		{ value: '584', title: '650b / 27.5 in', subtitle: '584 mm' },
-		{ value: '559', title: '26 in', subtitle: '559 mm' },
-		{ value: '507', title: '24 in', subtitle: '507 mm' },
-		{ value: '406', title: '20 in', subtitle: '406 mm' },
-		{ value: '349', title: '16 in', subtitle: '349 mm' }
-	];
-
-	const tubeTypeOptions = [
-		{ value: 'butyl', title: 'Butyl tube', subtitle: 'Standard tube' },
-		{ value: 'tpu', title: 'TPU tube', subtitle: 'Light tube' },
-		{ value: 'tubeless_hooked', title: 'Tubeless', subtitle: 'Hooked rim' },
-		{ value: 'tubeless_hookless', title: 'Tubeless', subtitle: 'Hookless rim' }
-	];
-
-	const surfaceOptions = [
-		{ value: 'smooth_asphalt', title: 'Smooth', subtitle: 'Pavement' },
-		{ value: 'cracked_asphalt', title: 'Worn', subtitle: 'Pavement' },
-		{ value: 'deep_holes', title: 'Poor', subtitle: 'Pavement' },
-		{ value: 'rough_gravel', title: 'Rough', subtitle: 'Gravel or dirt' }
-	];
-
-	const conditionOptions = [
-		{ value: 'dry', title: 'Dry', icon: Sun },
-		{ value: 'mixed', title: 'Mixed', icon: CloudSun },
-		{ value: 'wet', title: 'Wet', icon: CloudRain }
-	];
-
-	const priorityOptions = [
-		{ value: 'comfort', title: 'Comfort', subtitle: 'Absorb bumps', icon: Armchair },
-		{ value: 'balanced', title: 'Balanced', subtitle: 'Comfort and speed', icon: Scale },
-		{ value: 'efficiency', title: 'Efficiency', subtitle: 'Low flex for speed', icon: Gauge }
-	];
+	let { calc, onclear, onguided } = $props();
 
 	function choose(key, value) {
 		calc.values[key] = value;
@@ -120,7 +77,19 @@
 	onchange={(event) => calc.onInput(event.target.id)}
 >
 	<section class="card">
-		<h2>Bicycle and Road Setup</h2>
+		<div class="card-header">
+			<h2 id="formHeading" tabindex="-1">Bicycle and Road Setup</h2>
+			<button type="button" class="btn guided-mode-btn" id="useGuidedModeBtn" onclick={onguided}>
+				<Compass
+					class="btn-icon"
+					size={20}
+					strokeWidth={1.75}
+					aria-hidden="true"
+					focusable="false"
+				/>
+				Use Guided mode
+			</button>
+		</div>
 		<div class="grid-2">
 			<h3 class="group-heading">Load and bike</h3>
 

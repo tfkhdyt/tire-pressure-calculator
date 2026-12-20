@@ -8,6 +8,10 @@ This context estimates pressure for the front and rear wheels of a bicycle. It u
 A rider-named saved set of calculator inputs that can be restored with one action. A **Saved setup** holds inputs only; the **Recommended pressure** and the other results are computed again when it is loaded. A rider can send a **Saved setup** to another rider as a **Share code**.
 _Avoid_: Preset, profile, configuration, favorite
 
+**Guided mode**:
+A step-by-step path that asks plain-language questions to fill the calculator inputs. It gives the same results as the calculator form.
+_Avoid_: Onboarding mode, wizard, interactive mode, beginner mode
+
 **Bicycle type**:
 The frame and handlebar shape of the bicycle. It sets how the load splits between the front and rear wheels.
 _Avoid_: Bike posture, riding style

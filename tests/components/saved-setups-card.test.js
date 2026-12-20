@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { encodeShareCode, decodeShareCode } from '#lib/share-code.js';
-import Page from '../../src/routes/+page.svelte';
+import Page from '../../src/routes/calculator/+page.svelte';
 
 const BASELINE_VALUES = {
 	totalWeight: '75',
@@ -58,7 +58,7 @@ function optionNames() {
 
 describe('saved setup management', () => {
 	beforeEach(() => {
-		window.history.replaceState({}, '', '/');
+		window.history.replaceState({}, '', '/calculator');
 		window.localStorage.clear();
 	});
 
@@ -224,6 +224,7 @@ describe('saved setup management', () => {
 	});
 
 	test('loads saved data from the old presets property', async () => {
+		const user = userEvent.setup();
 		window.localStorage.setItem(
 			'presets',
 			JSON.stringify({
@@ -405,7 +406,7 @@ describe('saved setup management', () => {
 			values: { ...BASELINE_VALUES },
 			sameTireWidth: true
 		});
-		window.history.replaceState({}, '', '/?s=' + code);
+		window.history.replaceState({}, '', '/calculator?s=' + code);
 
 		render(Page);
 
@@ -439,7 +440,7 @@ describe('saved setup management', () => {
 			values: { ...BASELINE_VALUES },
 			sameTireWidth: true
 		});
-		window.history.replaceState({}, '', '/?s=' + code);
+		window.history.replaceState({}, '', '/calculator?s=' + code);
 
 		render(Page);
 
@@ -466,7 +467,7 @@ describe('saved setup management', () => {
 			values: { ...BASELINE_VALUES },
 			sameTireWidth: true
 		});
-		window.history.replaceState({}, '', '/?s=' + code);
+		window.history.replaceState({}, '', '/calculator?s=' + code);
 
 		render(Page);
 		expect(await screen.findByText('Shared setup "Shared setup" loaded.')).toBeInTheDocument();

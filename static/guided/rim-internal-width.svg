@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">Rim internal width measurement</title>
+  <desc id="desc">Cross-section diagram of a bicycle rim with a horizontal arrow between the inside faces of the rim walls labeled rim internal width.</desc>
+  <rect width="960" height="600" fill="#f4f8f5"/>
+  <text x="480" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="38" font-weight="700" fill="#1d2a22">Rim internal width</text>
+  <text x="480" y="116" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#5f6f65">Measure between the inside faces of the rim walls.</text>
+
+  <path d="M250 170 L250 386 Q250 444 308 444 L652 444 Q710 444 710 386 L710 170 L652 170 L652 372 Q652 386 638 386 L322 386 Q308 386 308 372 L308 170 Z" fill="#a9c2b1" stroke="#26352b" stroke-width="5" stroke-linejoin="round"/>
+
+  <line x1="308" y1="232" x2="308" y2="334" stroke="#2e6b4f" stroke-width="4" stroke-dasharray="8 8"/>
+  <line x1="652" y1="232" x2="652" y2="334" stroke="#2e6b4f" stroke-width="4" stroke-dasharray="8 8"/>
+  <line x1="308" y1="292" x2="652" y2="292" stroke="#2e6b4f" stroke-width="7"/>
+  <path d="M308 292 L344 272 L344 312 Z" fill="#2e6b4f"/>
+  <path d="M652 292 L616 272 L616 312 Z" fill="#2e6b4f"/>
+
+  <rect x="350" y="250" width="260" height="58" rx="12" fill="#f4f8f5"/>
+  <text x="480" y="290" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#2e6b4f">Rim internal width</text>
+
+  <text x="480" y="526" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#5f6f65">The distance between the two inside rim faces.</text>
+</svg>

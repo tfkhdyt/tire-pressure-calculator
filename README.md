@@ -30,7 +30,11 @@ pnpm preview
 
 The app is fully prerendered. A SvelteKit development server or any HTTP host is needed, because the browser must load the compiled assets and the service worker. The deployed app is at [tire-pressure.hidayat.dev](https://tire-pressure.hidayat.dev).
 
-Press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a Share link with a saved setup shows the estimate at once. Use **Share** in the Saved setups card to send a setup to another rider. A theme choice and saved setups are stored in local storage.
+The root page at `/` is a full-width hero landing page. It introduces the calculator, lists what the result gives you, and links to the two modes on the calculator page at `/calculator`. **Guided mode** opens at `/calculator?mode=guided` and is recommended for beginners. It asks one plain-language question per step and explains each answer with an example and a photo. **Standard form** opens at `/calculator?mode=standard` and shows all inputs at once. The calculator page defaults to the standard form when the URL has no `mode` value. A **Saved setup** or **Share link** opens the standard form. An old Share link at `/?s=...` opens the standard form on the calculator page.
+
+In **Guided mode**, use Back, Next, and Exit on each step. Next is disabled until the required inputs on the current step have a value. Next checks only the current step. **Start over** clears all inputs, restores the Mixed and Balanced defaults, and returns to step 1. The **Conditions** step starts at Mixed and the **Priority** step starts at Balanced. The **Rim internal width** step is optional and has a Skip action. After the last step, **Calculate** shows the same results panel with **Change answers** and **Exit to standard form**. The standard form has a **Use Guided mode** button at the top.
+
+In the standard form, press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a Share link with a saved setup shows the estimate at once. Use **Share** in the Saved setups card to send a setup to another rider. A theme choice and saved setups are stored in local storage.
 
 ## Inputs and outputs
 
@@ -61,6 +65,24 @@ For each wheel the page shows:
 - **Wheel load** and **Effective tire width**, shown below the estimate.
 
 See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for every option, input range, and multiplier.
+
+## Guided mode
+
+Guided mode uses the same inputs, calculation, and result as the standard form. The step order is:
+
+1. Total weight
+2. Bicycle type
+3. Wheel size
+4. Tire width
+5. Rim internal width (optional, with Skip)
+6. Tube system
+7. Surface
+8. Conditions (default Mixed)
+9. Priority (default Balanced, with Calculate)
+
+The **Tire width** step asks for nominal **Tire width** in millimetres or inches. It has a "The rear tire width is different" checkbox. **Measured tire width** stays in the standard form. If a rider enters Guided mode while **Measured tire width** is active, Guided mode sets **Tire width input** to nominal and asks for the sidewall width. Exiting Guided mode fills the standard form with the current answers, and the standard form can reopen Guided mode at step 1. Both modes share the same calculator page, so the answers stay in place when you switch.
+
+The local images in `static/guided/` show each option on the Bicycle type, Tube system, and Surface steps, plus the Tire width and Rim internal width steps. Wheel size has no photos. The hooked and hookless tubeless options use original cross-section diagrams. Each image has alt text, and photos have a photo credit. Sources and licenses are in [docs/photo-credits.md](./docs/photo-credits.md). The service worker precaches these images with the rest of the build output.
 
 ## Saved setups
 
@@ -97,7 +119,7 @@ It gives **33 psi front** and **36 psi rear**. The range is 31 to 35 psi front a
 A Share link carries the setup in a Share code, so one link reproduces the estimate:
 
 ```text
-https://tire-pressure.hidayat.dev/?s=0C1GWNVFE9NPAS10CNW62VBGDHJT03R000102001MG3880YHFR
+https://tire-pressure.hidayat.dev/calculator?s=0C1GWNVFE9NPAS10CNW62VBGDHJT03R000102001MG3880YHFR
 ```
 
 The Share code is:
@@ -130,7 +152,7 @@ The full arithmetic, all factor tables, and the limits of the model are on the [
 
 ## Privacy
 
-All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry a Share code. The code holds the setup name and inputs and leaves out the theme.
+All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The Guided mode photos are local files. The photo credit links open Wikimedia Commons only when you select them. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry a Share code. The code holds the setup name and inputs and leaves out the theme.
 
 The site is fully prerendered at build time. Cloudflare serves static files only.
 
@@ -140,18 +162,18 @@ Read the [privacy policy](https://tire-pressure.hidayat.dev/privacy) for the ful
 
 The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. The code is JavaScript with JSDoc annotations. There is no TypeScript source and no type check step.
 
-- `src/routes/` holds the three pages: the calculator at `/`, the methodology page at `/methodology`, and the privacy page at `/privacy`.
+- `src/routes/` holds the four pages: the landing page at `/`, the calculator page at `/calculator`, the methodology page at `/methodology`, and the privacy page at `/privacy`.
 - `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
-- `src/lib/components/` holds the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
-- `src/lib/calculator/` holds the arithmetic, the field metadata, and the form state.
+- `src/lib/components/` holds the landing page start screen, Guided mode, the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
+- `src/lib/calculator/` holds the arithmetic, the field metadata, the shared choice options, the Guided mode steps, and the form state.
 - `src/lib/saved-setups.js`, `src/lib/share-code.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
-- `static/` holds the manifest, the favicon, and the icons.
+- `static/` holds the manifest, the favicon, the icons, and the Guided mode photos in `static/guided/`.
 
-Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the public calculator validation set, the saved setup store, Share codes, theme resolution, the form flows, and the theme control.
+Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the public calculator validation set, the saved setup store, Share codes, theme resolution, the landing page, Guided mode steps and photos, the form flows, and the theme control.
 
-The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the three pages, the manifest, the icons, the service worker, and every local link exist in `build/`.
+The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the four pages, the manifest, the icons, the Guided mode photos, the service worker, and every local link exist in `build/`.
 
 Edit a file and let the development server reload the page. Check changes against the worked example and the quick reference table on the methodology page. Keep `src/lib/calculator/logic.js` and the methodology page in step when you change the arithmetic.
 

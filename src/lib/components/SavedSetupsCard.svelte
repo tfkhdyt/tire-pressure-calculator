@@ -13,7 +13,7 @@
 	} from '#lib/saved-setups.js';
 	import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
 
-	let { calc } = $props();
+	let { calc, onopenform = undefined } = $props();
 
 	const STORAGE_MESSAGES = {
 		saved: 'Browser storage is unavailable. The setup was not saved.',
@@ -147,6 +147,7 @@
 		codeInput = '';
 		calc.sharedSetup = setup;
 		calc.applySetup(setup, { showMissing: false });
+		onopenform?.();
 		if (detailsEl) detailsEl.open = true;
 		showStatus('Share code loaded.');
 	}
@@ -302,6 +303,7 @@
 		if (!setup) return;
 		calc.sharedSetup = null;
 		calc.applySetup(setup);
+		onopenform?.();
 		showStatus('Setup "' + setup.name + '" loaded.');
 	}
 
@@ -461,6 +463,7 @@
 			<label for="setupSelect">Saved setups</label>
 			<select
 				id="setupSelect"
+				data-picker-select
 				form="calc-form"
 				value={selectedName}
 				disabled={setups.length === 0}

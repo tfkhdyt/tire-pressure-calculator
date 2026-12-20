@@ -6,23 +6,21 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const build = join(root, 'build');
 const failures = [];
 
-const PAGES = ['index.html', 'methodology.html', 'privacy.html'];
+const PAGES = ['index.html', 'calculator.html', 'methodology.html', 'privacy.html'];
 const PAGE_URLS = {
 	'index.html': '/',
+	'calculator.html': '/calculator',
 	'methodology.html': '/methodology',
 	'privacy.html': '/privacy'
 };
 const PAGE_FILES = {
 	'': 'index.html',
 	'index.html': 'index.html',
-	'methodology': 'methodology.html',
-	'privacy': 'privacy.html'
+	calculator: 'calculator.html',
+	methodology: 'methodology.html',
+	privacy: 'privacy.html'
 };
-const EXPECTED_NAV = {
-	'index.html': ['/methodology', '/privacy'],
-	'methodology.html': ['/', '/privacy'],
-	'privacy.html': ['/', '/methodology']
-};
+const EXPECTED_NAV = ['/', '/calculator', '/methodology', '/privacy'];
 
 function fail(message) {
 	failures.push(message);
@@ -53,7 +51,21 @@ for (const file of [
 	'icons/apple-touch-icon.png',
 	'icons/icon-192.png',
 	'icons/icon-512.png',
-	'icons/icon-maskable-512.png'
+	'icons/icon-maskable-512.png',
+	'guided/bike-gravel.webp',
+	'guided/bike-race-road.webp',
+	'guided/bike-upright.webp',
+	'guided/bike-folding.webp',
+	'guided/tire-width.webp',
+	'guided/rim-internal-width.svg',
+	'guided/tube-butyl.webp',
+	'guided/tube-tpu.webp',
+	'guided/tube-tubeless-hooked.svg',
+	'guided/tube-tubeless-hookless.svg',
+	'guided/surface-smooth.webp',
+	'guided/surface-worn.webp',
+	'guided/surface-poor.webp',
+	'guided/surface-rough.webp'
 ]) {
 	mustExist(file);
 }
@@ -85,7 +97,7 @@ for (const page of PAGES) {
 		fail(page + ' is missing the apple touch icon');
 	}
 
-	for (const href of EXPECTED_NAV[page]) {
+	for (const href of EXPECTED_NAV) {
 		if (!html.includes('href="' + href + '"')) {
 			fail(page + ' is missing the navigation link ' + href);
 		}
@@ -121,7 +133,7 @@ for (const page of PAGES) {
 }
 
 const sw = read('sw.js');
-for (const entry of ['./', 'methodology', 'privacy']) {
+for (const entry of ['./', 'calculator', 'methodology', 'privacy']) {
 	if (!sw.includes(entry)) {
 		fail('sw.js does not precache ' + entry);
 	}

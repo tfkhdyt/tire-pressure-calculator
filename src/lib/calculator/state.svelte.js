@@ -105,13 +105,14 @@ export class CalculatorState {
 
 	/**
 	 * Validate the numeric fields.
+	 * @param {string[]} [keys]
 	 * @returns {{ numbers: Record<string, number | null>, errors: Record<string, string> }}
 	 */
-	validateNumbers() {
+	validateNumbers(keys = Object.keys(NUMBER_RULES)) {
 		const errors = {};
 		const numbers = {};
 
-		for (const key of Object.keys(NUMBER_RULES)) {
+		for (const key of keys) {
 			if (isTireWidthKey(key) && !this.isActiveWidthField(key)) {
 				numbers[key] = null;
 				continue;
@@ -147,6 +148,61 @@ export class CalculatorState {
 		}
 
 		return { numbers, errors };
+	}
+
+	/**
+	 * List the fields shown in one Guided mode step.
+	 * @param {string} stepKey
+	 * @returns {string[]}
+	 */
+	guidedStepKeys(stepKey) {
+		return stepKey === 'tireWidth'
+			? ['tireWidthFront', ...(this.sameTireWidth ? [] : ['tireWidthRear'])]
+			: [stepKey];
+	}
+
+	/**
+	 * Check whether the required fields in one Guided mode step have a value.
+	 * @param {string} stepKey
+	 * @returns {boolean}
+	 */
+	isGuidedStepFilled(stepKey) {
+		return this.guidedStepKeys(stepKey).every(
+			(key) => String(this.values[key] ?? '').trim() !== ''
+		);
+	}
+
+	/**
+	 * Validate only the fields in one Guided mode step.
+	 * @param {string} stepKey
+	 * @returns {Record<string, string>}
+	 */
+	validateGuidedStep(stepKey) {
+		const keys = this.guidedStepKeys(stepKey);
+		const numericKeys = keys.filter((key) => key in NUMBER_RULES);
+		const errors =
+			numericKeys.length > 0 ? { ...this.validateNumbers(numericKeys).errors } : {};
+		const messages = {
+			totalWeight: 'Enter total weight.',
+			rimInternalWidth: 'Enter rim internal width.',
+			tireWidthFront: 'Enter tire width.',
+			tireWidthRear: 'Enter rear tire width.',
+			bikeType: 'Choose a bicycle type.',
+			wheelSize: 'Choose a wheel size.',
+			tubeType: 'Choose a tube system.',
+			surface: 'Choose a surface.',
+			conditions: 'Choose the conditions.',
+			priority: 'Choose a priority.'
+		};
+
+		for (const key of keys) {
+			if (errors[key]) continue;
+			if (String(this.values[key] ?? '').trim() === '') {
+				errors[key] = messages[key] ?? 'Choose an answer.';
+			}
+		}
+
+		return errors;
 	}
 
 	/**
@@ -271,8 +327,11 @@ export class CalculatorState {
 		this.calculate();
 	}
 
-	/** Reset the form to its first load state. */
-	clearAll() {
+	/**
+	 * Reset the form to its first load state.
+	 * @param {{ showMissing?: boolean }} [options]
+	 */
+	clearAll({ showMissing = true } = {}) {
 		this.values = { ...EMPTY_VALUES };
 		this.sameTireWidth = true;
 		this.tireWidthMode = 'nominal';
@@ -285,7 +344,7 @@ export class CalculatorState {
 		this.sharedSetup = null;
 		this.shareCodeError = '';
 		this.migrationNotice = '';
-		this.calculate();
+		this.calculate({ showMissing });
 	}
 
 	/**

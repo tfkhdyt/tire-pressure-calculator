@@ -13,6 +13,7 @@
 		columns = 'two',
 		options = [],
 		value = '',
+		photos = false,
 		onChange = undefined
 	} = $props();
 
@@ -86,7 +87,11 @@
 					{/if}
 				</label>
 			{:else if variant === 'cards'}
-				<label class="choice-card" class:selected={value === option.value}>
+				<label
+					class="choice-card"
+					class:selected={value === option.value}
+					class:has-photo={photos && option.photo}
+				>
 					<input
 						type="radio"
 						class="visually-hidden"
@@ -96,26 +101,41 @@
 						checked={value === option.value}
 						onchange={() => onChange?.(option.value)}
 					/>
-					{#if option.icon}
-						{@const Icon = option.icon}
-						<span class="choice-icon" aria-hidden="true">
-							<Icon size={18} strokeWidth={1.75} />
+					<span class="choice-body">
+						{#if option.icon}
+							{@const Icon = option.icon}
+							<span class="choice-icon" aria-hidden="true">
+								<Icon size={18} strokeWidth={1.75} />
+							</span>
+						{/if}
+						<span class="choice-copy">
+							<strong>{option.title}</strong>
+							{#if option.subtitle}
+								<span>{option.subtitle}</span>
+							{/if}
 						</span>
+						<span class="choice-check" aria-hidden="true">
+							{#if value === option.value}
+								<Check size={14} strokeWidth={2} />
+							{/if}
+						</span>
+					</span>
+					{#if photos && option.photo}
+						<img
+							class="choice-photo"
+							src={option.photo.src}
+							alt={option.photo.alt}
+							loading="lazy"
+							decoding="async"
+						/>
 					{/if}
-					<span class="choice-copy">
-						<strong>{option.title}</strong>
-						{#if option.subtitle}
-							<span>{option.subtitle}</span>
-						{/if}
-					</span>
-					<span class="choice-check" aria-hidden="true">
-						{#if value === option.value}
-							<Check size={14} strokeWidth={2} />
-						{/if}
-					</span>
 				</label>
 			{:else if variant === 'tiles'}
-				<label class="choice-tile" class:selected={value === option.value}>
+				<label
+					class="choice-tile"
+					class:selected={value === option.value}
+					class:has-photo={photos && option.photo}
+				>
 					<input
 						type="radio"
 						class="visually-hidden"
@@ -125,21 +145,36 @@
 						checked={value === option.value}
 						onchange={() => onChange?.(option.value)}
 					/>
-					{#if option.icon}
-						{@const Icon = option.icon}
-						<span class="tile-icon" aria-hidden="true">
-							<Icon size={16} strokeWidth={1.75} />
-						</span>
-					{/if}
-					<span class="tile-copy">
-						<strong>{option.title}</strong>
-						{#if option.subtitle}
-							<span>{option.subtitle}</span>
+					<span class="choice-body">
+						{#if option.icon}
+							{@const Icon = option.icon}
+							<span class="tile-icon" aria-hidden="true">
+								<Icon size={16} strokeWidth={1.75} />
+							</span>
 						{/if}
+						<span class="tile-copy">
+							<strong>{option.title}</strong>
+							{#if option.subtitle}
+								<span>{option.subtitle}</span>
+							{/if}
+						</span>
 					</span>
+					{#if photos && option.photo}
+						<img
+							class="choice-photo"
+							src={option.photo.src}
+							alt={option.photo.alt}
+							loading="lazy"
+							decoding="async"
+						/>
+					{/if}
 				</label>
 			{:else}
-				<label class="choice-chip" class:selected={value === option.value}>
+				<label
+					class="choice-chip"
+					class:selected={value === option.value}
+					class:has-photo={photos && option.photo}
+				>
 					<input
 						type="radio"
 						class="visually-hidden"
@@ -149,9 +184,20 @@
 						checked={value === option.value}
 						onchange={() => onChange?.(option.value)}
 					/>
-					<span class="chip-title">{option.title}</span>
-					{#if option.subtitle}
-						<span class="chip-subtitle">{option.subtitle}</span>
+					<span class="choice-body">
+						<span class="chip-title">{option.title}</span>
+						{#if option.subtitle}
+							<span class="chip-subtitle">{option.subtitle}</span>
+						{/if}
+					</span>
+					{#if photos && option.photo}
+						<img
+							class="choice-photo"
+							src={option.photo.src}
+							alt={option.photo.alt}
+							loading="lazy"
+							decoding="async"
+						/>
 					{/if}
 				</label>
 			{/if}
