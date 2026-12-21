@@ -3,8 +3,8 @@ import { Armchair, CloudRain, CloudSun, Gauge, Scale, Sun } from '@lucide/svelte
 export const bikeTypeOptions = [
 	{
 		value: 'gravel',
-		title: 'Gravel',
-		subtitle: 'Endurance road',
+		title: 'Gravel and endurance road',
+		subtitle: 'Relaxed position, drop bar',
 		photo: {
 			src: '/guided/bike-gravel.webp',
 			alt: 'A gravel bicycle with drop handlebars parked on grass.',

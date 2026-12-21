@@ -10,7 +10,7 @@ export const GUIDED_STEPS = [
 		key: 'bikeType',
 		question: 'What kind of bicycle do you ride?',
 		help: 'The frame and handlebar shape change how much weight each wheel carries.',
-		example: 'Choose Gravel for a drop-bar bicycle with wider tires.',
+		example: 'Choose Gravel and endurance road for a drop-bar bicycle with wider tires.',
 		photo: null
 	},
 	{
