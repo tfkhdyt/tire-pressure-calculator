@@ -129,15 +129,6 @@
 	margin-right: auto;
 }
 
-.container:has(.start-card) > .page-footer {
-	width: 100%;
-	max-width: 1120px;
-	margin-left: auto;
-	margin-right: auto;
-	padding-left: 12px;
-	padding-right: 12px;
-}
-
 .start-intro {
 	margin: 0 0 12px;
 	color: var(--muted);
@@ -1476,11 +1467,6 @@ input.invalid {
 	.container:has(.start-card) > .site-header {
 		width: calc(100% - 32px);
 		max-width: 1088px;
-	}
-
-	.container:has(.start-card) > .page-footer {
-		padding-left: 16px;
-		padding-right: 16px;
 	}
 
 	.start-options {

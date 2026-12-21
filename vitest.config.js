@@ -5,7 +5,10 @@ import { svelteTesting } from '@testing-library/svelte/vite';
 export default defineConfig({
 	plugins: [svelte({ configFile: false }), svelteTesting()],
 	resolve: {
-		conditions: ['browser']
+		conditions: ['browser'],
+		alias: {
+			'$app/state': new URL('./tests/mocks/app-state.js', import.meta.url).pathname
+		}
 	},
 	test: {
 		environment: 'jsdom',
