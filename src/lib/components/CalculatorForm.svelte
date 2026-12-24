@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { tick } from 'svelte';
 	import { Calculator, Compass, Eraser } from '@lucide/svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
@@ -14,12 +14,23 @@
 		wheelSizeOptions
 	} from '#lib/calculator/options.js';
 	import { FIELD_META, tireWidthLabel, widthDisplayRule } from '#lib/calculator/fields.js';
+	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-	let { calc, onclear, onguided } = $props();
+	let {
+		calc,
+		onclear,
+		onguided
+	}: { calc: CalculatorState; onclear: () => void; onguided: () => void } = $props();
 
-	function choose(key, value) {
+	function choose(key: string, value: string): void {
 		calc.values[key] = value;
 		calc.onInput(key);
+	}
+
+	function onFieldInput(event: Event): void {
+		if (event.target instanceof HTMLElement) {
+			calc.onInput(event.target.id);
+		}
 	}
 
 	const frontKey = $derived(
@@ -43,7 +54,7 @@
 	const frontDisplay = $derived(widthDisplayRule(frontKey, calc.tireWidthUnit));
 	const rearDisplay = $derived(widthDisplayRule(rearKey, calc.tireWidthUnit));
 
-	async function onSubmit(event) {
+	async function onSubmit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		calc.submit();
 		await tick();
@@ -73,8 +84,8 @@
 	autocomplete="off"
 	novalidate
 	onsubmit={onSubmit}
-	oninput={(event) => calc.onInput(event.target.id)}
-	onchange={(event) => calc.onInput(event.target.id)}
+	oninput={onFieldInput}
+	onchange={onFieldInput}
 >
 	<section class="card">
 		<div class="card-header">

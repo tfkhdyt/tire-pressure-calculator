@@ -1,7 +1,7 @@
-<script>
+<script lang="ts">
 	import { setTheme, themeState } from '#lib/theme.svelte.js';
 
-	let { id, class: className = '' } = $props();
+	let { id, class: className = '' }: { id: string; class?: string } = $props();
 </script>
 
 <div class="theme-control {className}">

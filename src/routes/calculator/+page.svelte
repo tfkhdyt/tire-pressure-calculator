@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import CalculatorForm from '#lib/components/CalculatorForm.svelte';
 	import GuidedMode from '#lib/components/GuidedMode.svelte';
@@ -7,15 +7,19 @@
 	import { createCalculatorState } from '#lib/calculator/state.svelte.js';
 	import '#lib/styles/calculator.css';
 
+	interface SavedSetupsCardHandle {
+		reset(): void;
+	}
+
 	const calc = createCalculatorState();
-	let savedSetupsCard = $state();
-	let mode = $state('standard');
-	let guidedComplete = $state(false);
+	let savedSetupsCard: SavedSetupsCardHandle | undefined = $state();
+	let mode = $state<'standard' | 'guided'>('standard');
+	let guidedComplete: boolean = $state(false);
 
 	const showResults = $derived(mode === 'standard' || guidedComplete);
 	const showSavedSetups = $derived(mode === 'standard');
 
-	function setModeUrl(nextMode) {
+	function setModeUrl(nextMode: 'standard' | 'guided'): void {
 		if (typeof window === 'undefined') return;
 		const url = new URL(window.location.href);
 		if (nextMode === 'guided') {
@@ -34,7 +38,7 @@
 		}
 	});
 
-	async function openForm({ focus = false } = {}) {
+	async function openForm({ focus = false }: { focus?: boolean } = {}): Promise<void> {
 		mode = 'standard';
 		setModeUrl('standard');
 		if (focus) {
@@ -43,18 +47,18 @@
 		}
 	}
 
-	function openGuided() {
+	function openGuided(): void {
 		calc.setTireWidthMode('nominal');
 		guidedComplete = false;
 		mode = 'guided';
 		setModeUrl('guided');
 	}
 
-	function exitGuided() {
+	function exitGuided(): void {
 		openForm({ focus: true });
 	}
 
-	function clearAll() {
+	function clearAll(): void {
 		calc.clearAll();
 		savedSetupsCard?.reset();
 		if (window.history.replaceState && window.location.search) {
@@ -62,7 +66,7 @@
 		}
 	}
 
-	function startOverGuided() {
+	function startOverGuided(): void {
 		calc.clearAll({ showMissing: false });
 		savedSetupsCard?.reset();
 		if (window.history.replaceState && window.location.search) {

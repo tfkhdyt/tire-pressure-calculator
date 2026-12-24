@@ -12,36 +12,40 @@ import {
 	sortSetups,
 	writeSetupStore
 } from '#lib/saved-setups.js';
+import type { SavedSetup, SetupStore } from '#lib/saved-setups.js';
 
-function makeStorage(initial) {
-	const data = new Map(Object.entries(initial || {}));
+function makeStorage(initial: Record<string, string> = {}) {
+	const data = new Map<string, string>(Object.entries(initial));
 	return {
-		getItem(key) {
-			return data.has(key) ? data.get(key) : null;
+		getItem(key: string): string | null {
+			const value = data.get(key);
+			return value === undefined ? null : value;
 		},
-		setItem(key, value) {
+		setItem(key: string, value: string): void {
 			data.set(key, String(value));
 		},
 		data
 	};
 }
 
-function makeSetup(name) {
+function makeSetup(name: string): SavedSetup {
 	return {
 		name,
 		values: { totalWeight: '70' },
-		sameTireWidth: true
+		sameTireWidth: true,
+		tireWidthMode: 'nominal',
+		tireWidthUnit: 'mm'
 	};
 }
 
-function makeStore(names) {
+function makeStore(names: string[]): SetupStore {
 	return {
 		version: 1,
 		setups: names.map((name) => makeSetup(name))
 	};
 }
 
-function namesOf(store) {
+function namesOf(store: { setups: SavedSetup[] }): string[] {
 	return store.setups.map((setup) => setup.name);
 }
 
@@ -125,7 +129,7 @@ describe('saved setup store', () => {
 		const store = makeStore(['One']);
 
 		expect(writeSetupStore(store, storage)).toEqual({ ok: true });
-		expect(JSON.parse(storage.data.get('presets')).setups).toHaveLength(1);
+		expect(JSON.parse(storage.data.get('presets')!).setups).toHaveLength(1);
 
 		const failing = {
 			setItem() {
@@ -205,7 +209,7 @@ describe('saved setup store', () => {
 
 		const storage = makeStorage();
 		writeSetupStore(store, storage);
-		const stored = JSON.parse(storage.data.get('presets'));
+		const stored: { setups: SavedSetup[] } = JSON.parse(storage.data.get('presets')!);
 		expect(stored.setups[0].legacyPriority).toBeUndefined();
 		expect(stored.setups[0].values.priority).toBe('balanced');
 	});
@@ -249,10 +253,10 @@ describe('saved setup store', () => {
 			]
 		});
 
-		const legacy = findSetup(store.setups, 'Legacy measured');
-		const inches = findSetup(store.setups, 'Inches');
-		const nominal = findSetup(store.setups, 'Explicit nominal');
-		const bad = findSetup(store.setups, 'Bad values');
+		const legacy = findSetup(store.setups, 'Legacy measured')!;
+		const inches = findSetup(store.setups, 'Inches')!;
+		const nominal = findSetup(store.setups, 'Explicit nominal')!;
+		const bad = findSetup(store.setups, 'Bad values')!;
 
 		expect(legacy.tireWidthMode).toBe('measured');
 		expect(legacy.tireWidthUnit).toBe('mm');
@@ -264,9 +268,9 @@ describe('saved setup store', () => {
 
 		const storage = makeStorage();
 		writeSetupStore(store, storage);
-		const stored = JSON.parse(storage.data.get('presets'));
-		const storedLegacy = stored.setups.find((item) => item.name === 'Legacy measured');
-		const storedInches = stored.setups.find((item) => item.name === 'Inches');
+		const stored: { setups: SavedSetup[] } = JSON.parse(storage.data.get('presets')!);
+		const storedLegacy = stored.setups.find((item) => item.name === 'Legacy measured')!;
+		const storedInches = stored.setups.find((item) => item.name === 'Inches')!;
 		expect(storedLegacy.tireWidthMode).toBe('measured');
 		expect(storedInches.tireWidthUnit).toBe('in');
 	});
@@ -280,12 +284,12 @@ describe('saved setup store', () => {
 			tireWidthMode: 'measured',
 			tireWidthUnit: 'in'
 		});
-		const savedSetup = findSetup(saved.store.setups, 'Inch measured');
+		const savedSetup = findSetup(saved.store.setups, 'Inch measured')!;
 		expect(savedSetup.tireWidthMode).toBe('measured');
 		expect(savedSetup.tireWidthUnit).toBe('in');
 
 		const renamed = renameSetup(saved.store, 'Inch measured', 'Inch measured 2');
-		const renamedSetup = findSetup(renamed.store.setups, 'Inch measured 2');
+		const renamedSetup = findSetup(renamed.store.setups, 'Inch measured 2')!;
 		expect(renamedSetup.tireWidthMode).toBe('measured');
 		expect(renamedSetup.tireWidthUnit).toBe('in');
 	});

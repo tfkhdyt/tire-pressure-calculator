@@ -1,4 +1,13 @@
 import { calculate } from '#lib/calculator/logic.js';
+import type {
+	BikeType,
+	CalculatorInput,
+	CalculatorResult,
+	Conditions,
+	Priority,
+	Surface,
+	TubeType
+} from '#lib/calculator/logic.js';
 import {
 	ALL_KEYS,
 	EMPTY_VALUES,
@@ -15,32 +24,42 @@ import {
 	sanitizeValue,
 	widthDisplayRule
 } from '#lib/calculator/fields.js';
+import type { FieldLabel, TireWidthMode, TireWidthUnit } from '#lib/calculator/fields.js';
 import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
+import type { SavedSetup, SetupInput } from '#lib/saved-setups.js';
+
+export interface CalculatorOutput {
+	params: CalculatorInput;
+	result: CalculatorResult;
+}
+
+export interface ValidationResult {
+	numbers: Record<string, number | null>;
+	errors: Record<string, string>;
+}
+
+type SetupData = SetupInput & { legacyPriority?: boolean };
 
 /**
  * Form state for the calculator. The class keeps the form, validation, the
  * result, and the Share code in one place.
  */
 export class CalculatorState {
-	values = $state({ ...EMPTY_VALUES });
-	sameTireWidth = $state(true);
-	tireWidthMode = $state('nominal');
-	tireWidthUnit = $state('mm');
-	errors = $state({});
-	touched = $state({});
-	missing = $state([]);
-	submitted = $state(false);
-	showMissing = $state(false);
-	output = $state(null);
-	sharedSetup = $state(null);
-	shareCodeError = $state('');
-	migrationNotice = $state('');
+	values: Record<string, string> = $state({ ...EMPTY_VALUES });
+	sameTireWidth: boolean = $state(true);
+	tireWidthMode: TireWidthMode = $state('nominal');
+	tireWidthUnit: TireWidthUnit = $state('mm');
+	errors: Record<string, string> = $state({});
+	touched: Record<string, boolean> = $state({});
+	missing: FieldLabel[] = $state([]);
+	submitted: boolean = $state(false);
+	showMissing: boolean = $state(false);
+	output: CalculatorOutput | null = $state(null);
+	sharedSetup: SavedSetup | null = $state(null);
+	shareCodeError: string = $state('');
+	migrationNotice: string = $state('');
 
-	/**
-	 * @param {string} key
-	 * @returns {boolean}
-	 */
-	isActiveWidthField(key) {
+	isActiveWidthField(key: string): boolean {
 		const frontKey = this.tireWidthMode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
 		const rearKey = this.tireWidthMode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
 		if (key === frontKey) return true;
@@ -48,13 +67,12 @@ export class CalculatorState {
 		return false;
 	}
 
-	/** @returns {Array<{ key: string, label: string }>} */
-	get requiredFields() {
+	get requiredFields(): FieldLabel[] {
 		return requiredFieldsFor(this.tireWidthMode, this.tireWidthUnit, this.sameTireWidth);
 	}
 
 	/** Clear validation messages for the tire width inputs. */
-	clearWidthErrors() {
+	clearWidthErrors(): void {
 		const nextErrors = { ...this.errors };
 		const nextTouched = { ...this.touched };
 		for (const key of TIRE_WIDTH_KEYS) {
@@ -68,9 +86,8 @@ export class CalculatorState {
 
 	/**
 	 * Switch the tire width unit and convert the current width values.
-	 * @param {string} unit
 	 */
-	setTireWidthUnit(unit) {
+	setTireWidthUnit(unit: string): void {
 		const nextUnit = normalizeTireWidthUnit(unit);
 		if (nextUnit === this.tireWidthUnit) return;
 
@@ -91,9 +108,8 @@ export class CalculatorState {
 
 	/**
 	 * Switch between nominal and measured tire width inputs.
-	 * @param {string} mode
 	 */
-	setTireWidthMode(mode) {
+	setTireWidthMode(mode: string): void {
 		const nextMode = normalizeTireWidthMode(mode);
 		if (nextMode === this.tireWidthMode) return;
 
@@ -105,12 +121,10 @@ export class CalculatorState {
 
 	/**
 	 * Validate the numeric fields.
-	 * @param {string[]} [keys]
-	 * @returns {{ numbers: Record<string, number | null>, errors: Record<string, string> }}
 	 */
-	validateNumbers(keys = Object.keys(NUMBER_RULES)) {
-		const errors = {};
-		const numbers = {};
+	validateNumbers(keys: string[] = Object.keys(NUMBER_RULES)): ValidationResult {
+		const errors: Record<string, string> = {};
+		const numbers: Record<string, number | null> = {};
 
 		for (const key of keys) {
 			if (isTireWidthKey(key) && !this.isActiveWidthField(key)) {
@@ -127,7 +141,7 @@ export class CalculatorState {
 			const rule = NUMBER_RULES[key];
 			const isWidth = isTireWidthKey(key);
 			const parsed = isWidth
-				? parseTireWidthToMm(raw, this.tireWidthUnit)
+				? (parseTireWidthToMm(raw, this.tireWidthUnit) ?? NaN)
 				: parseFloat(raw);
 
 			if (isWidth) {
@@ -144,7 +158,7 @@ export class CalculatorState {
 				continue;
 			}
 
-			numbers[key] = /** @type {number} */ (parsed);
+			numbers[key] = parsed;
 		}
 
 		return { numbers, errors };
@@ -152,10 +166,8 @@ export class CalculatorState {
 
 	/**
 	 * List the fields shown in one Guided mode step.
-	 * @param {string} stepKey
-	 * @returns {string[]}
 	 */
-	guidedStepKeys(stepKey) {
+	guidedStepKeys(stepKey: string): string[] {
 		return stepKey === 'tireWidth'
 			? ['tireWidthFront', ...(this.sameTireWidth ? [] : ['tireWidthRear'])]
 			: [stepKey];
@@ -163,10 +175,8 @@ export class CalculatorState {
 
 	/**
 	 * Check whether the required fields in one Guided mode step have a value.
-	 * @param {string} stepKey
-	 * @returns {boolean}
 	 */
-	isGuidedStepFilled(stepKey) {
+	isGuidedStepFilled(stepKey: string): boolean {
 		return this.guidedStepKeys(stepKey).every(
 			(key) => String(this.values[key] ?? '').trim() !== ''
 		);
@@ -174,15 +184,13 @@ export class CalculatorState {
 
 	/**
 	 * Validate only the fields in one Guided mode step.
-	 * @param {string} stepKey
-	 * @returns {Record<string, string>}
 	 */
-	validateGuidedStep(stepKey) {
+	validateGuidedStep(stepKey: string): Record<string, string> {
 		const keys = this.guidedStepKeys(stepKey);
 		const numericKeys = keys.filter((key) => key in NUMBER_RULES);
-		const errors =
+		const errors: Record<string, string> =
 			numericKeys.length > 0 ? { ...this.validateNumbers(numericKeys).errors } : {};
-		const messages = {
+		const messages: Record<string, string> = {
 			totalWeight: 'Enter total weight.',
 			rimInternalWidth: 'Enter rim internal width.',
 			tireWidthFront: 'Enter tire width.',
@@ -207,10 +215,8 @@ export class CalculatorState {
 
 	/**
 	 * List the required fields that are still blank.
-	 * @param {Record<string, string>} errors
-	 * @returns {Array<{ key: string, label: string }>}
 	 */
-	missingRequired(errors) {
+	missingRequired(errors: Record<string, string>): FieldLabel[] {
 		return this.requiredFields
 			.filter((item) => {
 				if (errors[item.key]) return false;
@@ -222,33 +228,27 @@ export class CalculatorState {
 			}));
 	}
 
-	/** @returns {boolean} */
-	get canCalculate() {
+	get canCalculate(): boolean {
 		return !this.requiredFields.some(
 			(item) => String(this.values[item.key] ?? '').trim() === ''
 		);
 	}
 
-	/** @returns {boolean} */
-	get canSave() {
+	get canSave(): boolean {
 		if (!this.canCalculate) return false;
 		return Object.keys(this.validateNumbers().errors).length === 0;
 	}
 
 	/**
 	 * Check whether a field should show the invalid style.
-	 * @param {string} key
-	 * @param {boolean} required
-	 * @returns {boolean}
 	 */
-	isInvalid(key, required) {
+	isInvalid(key: string, required: boolean): boolean {
 		if (this.errors[key]) return true;
 		if (!this.submitted || this.touched[key]) return false;
 		return required && String(this.values[key] ?? '').trim() === '';
 	}
 
-	/** @returns {string | null} */
-	get firstInvalidKey() {
+	get firstInvalidKey(): string | null {
 		const requiredKeys = new Set(this.requiredFields.map((item) => item.key));
 		for (const key of FIELD_ORDER) {
 			if (isTireWidthKey(key) && !this.isActiveWidthField(key)) continue;
@@ -260,9 +260,8 @@ export class CalculatorState {
 
 	/**
 	 * Clear the error for one field after the rider edits it.
-	 * @param {string} key
 	 */
-	onInput(key) {
+	onInput(key: string): void {
 		if (!(key in this.values)) return;
 		this.sharedSetup = null;
 		this.migrationNotice = '';
@@ -276,10 +275,8 @@ export class CalculatorState {
 
 	/**
 	 * Run the validation and update the result.
-	 * @param {{ showMissing?: boolean }} [options]
-	 * @returns {void}
 	 */
-	calculate({ showMissing = true } = {}) {
+	calculate({ showMissing = true }: { showMissing?: boolean } = {}): void {
 		const { numbers, errors } = this.validateNumbers();
 		const missing = this.missingRequired(errors);
 
@@ -300,19 +297,19 @@ export class CalculatorState {
 				? numbers.measuredWidthRear
 				: numbers.tireWidthRear;
 
-		const params = {
-			totalWeight: numbers.totalWeight,
-			bikeType: this.values.bikeType,
+		const params: CalculatorInput = {
+			totalWeight: numbers.totalWeight as number,
+			bikeType: this.values.bikeType as BikeType,
 			wheelSize: parseFloat(this.values.wheelSize),
 			rimInternalWidth: numbers.rimInternalWidth,
-			tireWidthFront: widthFront,
-			tireWidthRear: widthRear,
+			tireWidthFront: widthFront as number,
+			tireWidthRear: widthRear as number,
 			measuredWidthFront: measuredMode ? widthFront : null,
 			measuredWidthRear: measuredMode ? widthRear : null,
-			tubeType: this.values.tubeType,
-			surface: this.values.surface,
-			conditions: this.values.conditions,
-			priority: this.values.priority
+			tubeType: this.values.tubeType as TubeType,
+			surface: this.values.surface as Surface,
+			conditions: this.values.conditions as Conditions,
+			priority: this.values.priority as Priority
 		};
 
 		const result = calculate(params);
@@ -321,7 +318,7 @@ export class CalculatorState {
 	}
 
 	/** Run the form submit path. */
-	submit() {
+	submit(): void {
 		this.touched = {};
 		this.submitted = true;
 		this.calculate();
@@ -329,9 +326,8 @@ export class CalculatorState {
 
 	/**
 	 * Reset the form to its first load state.
-	 * @param {{ showMissing?: boolean }} [options]
 	 */
-	clearAll({ showMissing = true } = {}) {
+	clearAll({ showMissing = true }: { showMissing?: boolean } = {}): void {
 		this.values = { ...EMPTY_VALUES };
 		this.sameTireWidth = true;
 		this.tireWidthMode = 'nominal';
@@ -349,19 +345,10 @@ export class CalculatorState {
 
 	/**
 	 * Apply a saved setup and recalculate at once.
-	 * @param {{
-	 * 	name: string,
-	 * 	values: Record<string, string>,
-	 * 	sameTireWidth: boolean,
-	 * 	tireWidthMode?: 'nominal' | 'measured',
-	 * 	tireWidthUnit?: 'mm' | 'in',
-	 * 	legacyPriority?: boolean
-	 * }} setup
-	 * @param {{ showMissing?: boolean }} [options]
 	 */
-	applySetup(setup, { showMissing = true } = {}) {
+	applySetup(setup: SetupData, { showMissing = true }: { showMissing?: boolean } = {}): void {
 		let legacyPriority = setup.legacyPriority === true;
-		const sourceValues =
+		const sourceValues: Record<string, unknown> =
 			setup.values && typeof setup.values === 'object' ? setup.values : {};
 		this.tireWidthUnit = normalizeTireWidthUnit(setup.tireWidthUnit);
 		this.tireWidthMode =
@@ -370,7 +357,8 @@ export class CalculatorState {
 				: inferTireWidthMode(sourceValues);
 
 		for (const key of ALL_KEYS) {
-			let raw = typeof sourceValues[key] === 'string' ? sourceValues[key] : '';
+			const rawValue = sourceValues[key];
+			let raw = typeof rawValue === 'string' ? rawValue : '';
 			if (key === 'tubeType' && (raw === 'tpu_gravel' || raw === 'tpu_light')) {
 				raw = 'tpu';
 			}
@@ -395,9 +383,8 @@ export class CalculatorState {
 
 	/**
 	 * Fill the form from a Share link. Only the `s` parameter is read.
-	 * @param {string} search
 	 */
-	loadFromSearch(search) {
+	loadFromSearch(search: string): void {
 		this.shareCodeError = '';
 		this.sharedSetup = null;
 		this.migrationNotice = '';
@@ -418,18 +405,8 @@ export class CalculatorState {
 
 	/**
 	 * Build the Share link for one setup.
-	 * @param {{
-	 * 	name: string,
-	 * 	values: Record<string, string>,
-	 * 	sameTireWidth: boolean,
-	 * 	tireWidthMode?: 'nominal' | 'measured',
-	 * 	tireWidthUnit?: 'mm' | 'in'
-	 * }} setup
-	 * @param {string} origin
-	 * @param {string} pathname
-	 * @returns {string | null}
 	 */
-	shareUrlForSetup(setup, origin, pathname) {
+	shareUrlForSetup(setup: SetupInput, origin: string, pathname: string): string | null {
 		const code = encodeShareCode(setup);
 		if (!code) return null;
 
@@ -440,9 +417,8 @@ export class CalculatorState {
 		return baseUrl + '?s=' + code;
 	}
 
-	/** @returns {Record<string, string>} */
-	setupValues() {
-		const values = {};
+	setupValues(): Record<string, string> {
+		const values: Record<string, string> = {};
 		for (const key of ALL_KEYS) {
 			values[key] = String(this.values[key] ?? '').trim();
 		}
@@ -450,7 +426,6 @@ export class CalculatorState {
 	}
 }
 
-/** @returns {CalculatorState} */
-export function createCalculatorState() {
+export function createCalculatorState(): CalculatorState {
 	return new CalculatorState();
 }

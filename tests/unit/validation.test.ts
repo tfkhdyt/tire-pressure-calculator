@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { calculate } from '#lib/calculator/logic.js';
+import type { CalculatorInput } from '#lib/calculator/logic.js';
 
-const GRAVEL_SETUP = {
+const GRAVEL_SETUP: CalculatorInput = {
 	totalWeight: 85,
 	bikeType: 'gravel',
 	wheelSize: 622,
@@ -16,7 +17,7 @@ const GRAVEL_SETUP = {
 	priority: 'balanced'
 };
 
-const ROAD_SETUP = {
+const ROAD_SETUP: CalculatorInput = {
 	totalWeight: 75,
 	bikeType: 'road_aero',
 	wheelSize: 622,

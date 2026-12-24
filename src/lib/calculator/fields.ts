@@ -1,8 +1,21 @@
-/**
- * @typedef {object} SelectOption
- * @property {string} value
- * @property {string} label
- */
+export interface SelectOption {
+	value: string;
+	label: string;
+}
+
+export interface FieldLabel {
+	key: string;
+	label: string;
+}
+
+export interface NumberRule {
+	min: number;
+	max: number;
+	label: string;
+}
+
+export type TireWidthUnit = 'mm' | 'in';
+export type TireWidthMode = 'nominal' | 'measured';
 
 export const ALL_KEYS = [
 	'totalWeight',
@@ -30,17 +43,17 @@ export const TIRE_WIDTH_KEYS = [
 	'measuredWidthRear'
 ];
 
-export const TIRE_WIDTH_UNITS = [
+export const TIRE_WIDTH_UNITS: SelectOption[] = [
 	{ value: 'mm', label: 'Millimetres (mm)' },
 	{ value: 'in', label: 'Inches (in)' }
 ];
 
-export const TIRE_WIDTH_MODES = [
+export const TIRE_WIDTH_MODES: SelectOption[] = [
 	{ value: 'nominal', label: 'Nominal width (tire sidewall)' },
 	{ value: 'measured', label: 'Measured width (mounted casing)' }
 ];
 
-export const NUMBER_RULES = {
+export const NUMBER_RULES: Record<string, NumberRule> = {
 	totalWeight: { min: 35, max: 160, label: 'Total weight' },
 	tireWidthFront: { min: 23, max: 65, label: 'Front tire width' },
 	tireWidthRear: { min: 23, max: 65, label: 'Rear tire width' },
@@ -49,7 +62,7 @@ export const NUMBER_RULES = {
 	measuredWidthRear: { min: 20, max: 75, label: 'Rear measured tire width' }
 };
 
-const BASE_REQUIRED_FIELDS = [
+const BASE_REQUIRED_FIELDS: FieldLabel[] = [
 	{ key: 'totalWeight', label: 'Total weight (kg)' },
 	{ key: 'bikeType', label: 'Bicycle type and posture' },
 	{ key: 'wheelSize', label: 'Wheel size' },
@@ -59,37 +72,23 @@ const BASE_REQUIRED_FIELDS = [
 	{ key: 'priority', label: 'Main priority' }
 ];
 
-/**
- * @param {string} key
- * @returns {boolean}
- */
-export function isTireWidthKey(key) {
+export function isTireWidthKey(key: string): boolean {
 	return TIRE_WIDTH_KEYS.includes(key);
 }
 
-/**
- * @param {unknown} value
- * @returns {'mm' | 'in'}
- */
-export function normalizeTireWidthUnit(value) {
+export function normalizeTireWidthUnit(value: unknown): TireWidthUnit {
 	return value === 'in' ? 'in' : 'mm';
 }
 
-/**
- * @param {unknown} value
- * @returns {'nominal' | 'measured'}
- */
-export function normalizeTireWidthMode(value) {
+export function normalizeTireWidthMode(value: unknown): TireWidthMode {
 	return value === 'measured' ? 'measured' : 'nominal';
 }
 
 /**
  * Infer the width input mode for saved setups and Share codes that predate it.
  * A measured width took priority in earlier versions, so keep that choice.
- * @param {Record<string, string> | undefined} values
- * @returns {'nominal' | 'measured'}
  */
-export function inferTireWidthMode(values) {
+export function inferTireWidthMode(values: Record<string, unknown> | undefined): TireWidthMode {
 	if (!values || typeof values !== 'object') return 'nominal';
 	const measured = ['measuredWidthFront', 'measuredWidthRear'].some(
 		(key) => String(values[key] ?? '').trim() !== ''
@@ -97,12 +96,10 @@ export function inferTireWidthMode(values) {
 	return measured ? 'measured' : 'nominal';
 }
 
-/**
- * @param {string} key
- * @param {{ sameTireWidth?: boolean, unit?: 'mm' | 'in' }} [options]
- * @returns {string}
- */
-export function tireWidthLabel(key, { sameTireWidth = true, unit = 'mm' } = {}) {
+export function tireWidthLabel(
+	key: string,
+	{ sameTireWidth = true, unit = 'mm' }: { sameTireWidth?: boolean; unit?: TireWidthUnit } = {}
+): string {
 	const suffix = '(' + unit + ')';
 	if (key === 'tireWidthRear') return 'Rear tire width ' + suffix;
 	if (key === 'measuredWidthRear') return 'Rear measured tire width ' + suffix;
@@ -112,13 +109,11 @@ export function tireWidthLabel(key, { sameTireWidth = true, unit = 'mm' } = {}) 
 	return (sameTireWidth ? 'Tire width' : 'Front tire width') + ' ' + suffix;
 }
 
-/**
- * @param {'nominal' | 'measured'} mode
- * @param {'mm' | 'in'} unit
- * @param {boolean} sameTireWidth
- * @returns {Array<{ key: string, label: string }>}
- */
-export function requiredFieldsFor(mode, unit, sameTireWidth) {
+export function requiredFieldsFor(
+	mode: TireWidthMode,
+	unit: TireWidthUnit,
+	sameTireWidth: boolean
+): FieldLabel[] {
 	const frontKey = mode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
 	const rearKey = mode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
 	const fields = BASE_REQUIRED_FIELDS.slice(0, 3);
@@ -133,11 +128,11 @@ export function requiredFieldsFor(mode, unit, sameTireWidth) {
 /**
  * Display range and step for a tire width field in millimetres or inches.
  * Inch limits round inward so every accepted value stays inside the mm range.
- * @param {string} key
- * @param {'mm' | 'in'} unit
- * @returns {{ min: number, max: number, step: number, placeholder: string }}
  */
-export function widthDisplayRule(key, unit) {
+export function widthDisplayRule(
+	key: string,
+	unit: TireWidthUnit
+): { min: number; max: number; step: number; placeholder: string } {
 	const rule = NUMBER_RULES[key];
 	const measured = key === 'measuredWidthFront' || key === 'measuredWidthRear';
 	if (unit === 'in') {
@@ -155,11 +150,9 @@ export function widthDisplayRule(key, unit) {
 }
 
 /**
- * @param {unknown} raw
- * @param {'mm' | 'in'} unit
- * @returns {number | null} Width in millimetres, null when blank, or NaN when invalid.
+ * Width in millimetres, null when blank, or NaN when invalid.
  */
-export function parseTireWidthToMm(raw, unit) {
+export function parseTireWidthToMm(raw: unknown, unit: TireWidthUnit): number | null {
 	const text = String(raw ?? '').trim();
 	if (text === '') return null;
 	const value = Number(text);
@@ -167,24 +160,19 @@ export function parseTireWidthToMm(raw, unit) {
 	return unit === 'in' ? value * MM_PER_INCH : value;
 }
 
-/**
- * @param {number} mm
- * @param {'mm' | 'in'} unit
- * @returns {string}
- */
-export function formatTireWidthFromMm(mm, unit) {
+export function formatTireWidthFromMm(mm: number, unit: TireWidthUnit): string {
 	const value = unit === 'in' ? mm / MM_PER_INCH : mm;
 	return String(Math.round(value * 100) / 100);
 }
 
-export const BIKE_TYPES = [
+export const BIKE_TYPES: SelectOption[] = [
 	{ value: 'gravel', label: 'Gravel or endurance road (drop bar)' },
 	{ value: 'road_aero', label: 'Race or aero road (drop bar)' },
 	{ value: 'hybrid', label: 'Upright flat-bar (hybrid, city, or MTB)' },
 	{ value: 'folding', label: 'Folding bicycle' }
 ];
 
-export const WHEEL_SIZES = [
+export const WHEEL_SIZES: SelectOption[] = [
 	{ value: '622', label: '700c / 29 in (622 mm)' },
 	{ value: '584', label: '650b / 27.5 in (584 mm)' },
 	{ value: '559', label: '26 in (559 mm)' },
@@ -193,33 +181,33 @@ export const WHEEL_SIZES = [
 	{ value: '349', label: '16 in (349 mm)' }
 ];
 
-export const TUBE_TYPES = [
+export const TUBE_TYPES: SelectOption[] = [
 	{ value: 'butyl', label: 'Standard butyl inner tube' },
 	{ value: 'tpu', label: 'TPU inner tube' },
 	{ value: 'tubeless_hooked', label: 'Tubeless (hooked rim)' },
 	{ value: 'tubeless_hookless', label: 'Tubeless (hookless rim)' }
 ];
 
-export const SURFACES = [
+export const SURFACES: SelectOption[] = [
 	{ value: 'smooth_asphalt', label: 'Smooth pavement' },
 	{ value: 'cracked_asphalt', label: 'Worn pavement' },
 	{ value: 'deep_holes', label: 'Poor pavement' },
 	{ value: 'rough_gravel', label: 'Rough gravel or dirt road' }
 ];
 
-export const CONDITIONS = [
+export const CONDITIONS: SelectOption[] = [
 	{ value: 'dry', label: 'Dry' },
 	{ value: 'mixed', label: 'Mixed' },
 	{ value: 'wet', label: 'Wet' }
 ];
 
-export const PRIORITIES = [
+export const PRIORITIES: SelectOption[] = [
 	{ value: 'comfort', label: 'Maximum comfort on rough roads' },
 	{ value: 'balanced', label: 'Balanced comfort, protection, and speed' },
 	{ value: 'efficiency', label: 'Maximum speed or efficiency' }
 ];
 
-export const SELECT_OPTIONS = {
+export const SELECT_OPTIONS: Record<string, SelectOption[]> = {
 	bikeType: BIKE_TYPES,
 	wheelSize: WHEEL_SIZES,
 	tubeType: TUBE_TYPES,
@@ -230,7 +218,7 @@ export const SELECT_OPTIONS = {
 	tireWidthMode: TIRE_WIDTH_MODES
 };
 
-export const EMPTY_VALUES = {
+export const EMPTY_VALUES: Record<string, string> = {
 	totalWeight: '',
 	bikeType: '',
 	wheelSize: '',
@@ -347,15 +335,12 @@ export const FIELD_META = {
 		label: 'Main priority',
 		tip: 'Comfort lowers pressure to absorb bumps. Efficiency raises pressure to reduce tire flex and rim hits. Balanced sits between them.'
 	}
-};
+} as const;
 
 /**
  * Reject a select value that is not one of the published options.
- * @param {string} key
- * @param {string} value
- * @returns {string}
  */
-export function sanitizeValue(key, value) {
+export function sanitizeValue(key: string, value: string): string {
 	if (key in NUMBER_RULES) {
 		const trimmed = value.trim();
 		if (trimmed === '') return '';

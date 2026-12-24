@@ -1,6 +1,7 @@
-<script>
+<script lang="ts">
 	import { Check } from '@lucide/svelte';
 	import { tooltip, toggleTip } from '#lib/tooltip.svelte.js';
+	import type { ChoiceOption } from '#lib/calculator/options.js';
 
 	let {
 		id,
@@ -15,6 +16,19 @@
 		value = '',
 		photos = false,
 		onChange = undefined
+	}: {
+		id: string;
+		label: string;
+		tip?: string;
+		required?: boolean;
+		invalid?: boolean;
+		error?: string;
+		variant?: 'cards' | 'tiles' | 'chips' | 'segmented';
+		columns?: string;
+		options?: ChoiceOption[];
+		value?: string;
+		photos?: boolean;
+		onChange?: (value: string) => void;
 	} = $props();
 
 	const open = $derived(tooltip.open === id);

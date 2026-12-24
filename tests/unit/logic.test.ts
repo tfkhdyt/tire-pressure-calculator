@@ -12,8 +12,9 @@ import {
 	formatRange,
 	formatSecondaryPressure
 } from '#lib/calculator/logic.js';
+import type { CalculatorInput, CalculatorResult } from '#lib/calculator/logic.js';
 
-const BASELINE = {
+const BASELINE: CalculatorInput = {
 	totalWeight: 75,
 	bikeType: 'gravel',
 	wheelSize: 622,
@@ -28,15 +29,15 @@ const BASELINE = {
 	priority: 'balanced'
 };
 
-function calculateWith(overrides) {
+function calculateWith(overrides: Partial<CalculatorInput>) {
 	return calculate(Object.assign({}, BASELINE, overrides));
 }
 
-function targets(result) {
+function targets(result: CalculatorResult) {
 	return [result.targetFront, result.targetRear];
 }
 
-function ranges(result) {
+function ranges(result: CalculatorResult) {
 	return [result.rangeFrontLow, result.rangeFrontHigh, result.rangeRearLow, result.rangeRearHigh];
 }
 
@@ -53,7 +54,7 @@ describe('calculator logic', () => {
 		expect(r.hooklessCapped).toBe(false);
 	});
 
-	test.each([
+	const cases: Array<[string, Partial<CalculatorInput>, number[]]> = [
 		['total weight 85 kg', { totalWeight: 85 }, [36, 40]],
 		['upright flat bar bicycle', { bikeType: 'hybrid' }, [31, 38]],
 		['wheel 584 mm', { wheelSize: 584 }, [33, 37]],
@@ -69,7 +70,9 @@ describe('calculator logic', () => {
 		['wet conditions', { conditions: 'wet' }, [30, 33]],
 		['comfort priority', { priority: 'comfort' }, [31, 34]],
 		['efficiency priority', { priority: 'efficiency' }, [35, 38]]
-	])('%s matches the quick reference table', (_label, overrides, expected) => {
+	];
+
+	test.each(cases)('%s matches the quick reference table', (_label, overrides, expected) => {
 		expect(targets(calculateWith(overrides))).toEqual(expected);
 	});
 
@@ -97,7 +100,7 @@ describe('calculator logic', () => {
 	});
 
 	test('the range never drops below the minimum safe pressure', () => {
-		const overrides = [
+		const overrides: Partial<CalculatorInput>[] = [
 			{},
 			{
 				priority: 'comfort',

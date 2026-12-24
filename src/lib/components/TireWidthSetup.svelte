@@ -1,9 +1,10 @@
-<script>
+<script lang="ts">
 	import { Ruler, RulerDimensionLine } from '@lucide/svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
 	import { FIELD_META } from '#lib/calculator/fields.js';
+	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-	let { calc } = $props();
+	let { calc }: { calc: CalculatorState } = $props();
 
 	const modeOptions = [
 		{

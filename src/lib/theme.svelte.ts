@@ -1,45 +1,42 @@
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 const THEME_KEY = 'theme';
-const THEME_VALUES = ['system', 'light', 'dark'];
 
-export const themeState = $state({ preference: 'system' });
+export const themeState: { preference: ThemePreference } = $state({ preference: 'system' });
 
-let mediaQuery = null;
+let mediaQuery: MediaQueryList | null = null;
 let listening = false;
 
-/** @returns {boolean} */
-function systemIsDark() {
+function isThemePreference(value: unknown): value is ThemePreference {
+	return value === 'system' || value === 'light' || value === 'dark';
+}
+
+function systemIsDark(): boolean {
 	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
 	return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-/**
- * @param {string} preference
- * @returns {'light' | 'dark'}
- */
-export function resolveTheme(preference) {
+export function resolveTheme(preference: string): string {
 	if (preference === 'system') return systemIsDark() ? 'dark' : 'light';
 	return preference;
 }
 
-/**
- * @param {string} preference
- */
-export function applyTheme(preference) {
+export function applyTheme(preference: string): void {
 	const theme = resolveTheme(preference);
 	document.documentElement.setAttribute('data-theme', theme);
 	const meta = document.getElementById('theme-color');
 	if (meta) meta.setAttribute('content', theme === 'dark' ? '#101512' : '#f4f6f4');
 }
 
-export function initTheme() {
-	let saved = null;
+export function initTheme(): void {
+	let saved: string | null = null;
 	try {
 		saved = window.localStorage.getItem(THEME_KEY);
 	} catch (error) {
 		saved = null;
 	}
 
-	const preference = THEME_VALUES.includes(saved) ? saved : 'system';
+	const preference: ThemePreference = isThemePreference(saved) ? saved : 'system';
 	themeState.preference = preference;
 	applyTheme(preference);
 
@@ -57,9 +54,8 @@ export function initTheme() {
 	}
 }
 
-/** @param {string} preference */
-export function setTheme(preference) {
-	if (!THEME_VALUES.includes(preference)) return;
+export function setTheme(preference: string): void {
+	if (!isThemePreference(preference)) return;
 	themeState.preference = preference;
 	applyTheme(preference);
 	try {

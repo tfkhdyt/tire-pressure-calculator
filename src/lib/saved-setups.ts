@@ -1,6 +1,40 @@
 import { ALL_KEYS, inferTireWidthMode } from '#lib/calculator/fields.js';
+import type { TireWidthMode, TireWidthUnit } from '#lib/calculator/fields.js';
 
 export { ALL_KEYS };
+
+export interface SavedSetup {
+	name: string;
+	values: Record<string, string>;
+	sameTireWidth: boolean;
+	tireWidthMode: TireWidthMode;
+	tireWidthUnit: TireWidthUnit;
+	/** True when a removed protection priority was mapped. */
+	legacyPriority?: boolean;
+}
+
+export interface SetupInput {
+	name: string;
+	values: Record<string, string>;
+	sameTireWidth: boolean;
+	tireWidthMode?: TireWidthMode;
+	tireWidthUnit?: TireWidthUnit;
+}
+
+export interface SetupStore {
+	version: number;
+	setups: SavedSetup[];
+}
+
+export interface StorageReader {
+	getItem(key: string): string | null;
+}
+
+export interface StorageWriter {
+	setItem(key: string, value: string): void;
+}
+
+export type StorageLike = StorageReader & StorageWriter;
 
 /**
  * The storage key keeps its old value so saved data from earlier versions
@@ -11,64 +45,49 @@ export const SETUPS_KEY = 'presets';
 export const SETUP_VERSION = 1;
 export const SETUP_NAME_MAX = 60;
 
-/**
- * @typedef {object} SavedSetup
- * @property {string} name
- * @property {Record<string, string>} values
- * @property {boolean} sameTireWidth
- * @property {'nominal' | 'measured'} tireWidthMode
- * @property {'mm' | 'in'} tireWidthUnit
- * @property {boolean} [legacyPriority] True when a removed protection priority was mapped.
- *
- * @typedef {object} SetupStore
- * @property {number} version
- * @property {SavedSetup[]} setups
- */
-
-/** @returns {SetupStore} */
-export function emptySetupStore() {
+export function emptySetupStore(): SetupStore {
 	return { version: SETUP_VERSION, setups: [] };
 }
 
-/**
- * @param {SavedSetup[]} setups
- * @returns {SavedSetup[]}
- */
-export function sortSetups(setups) {
+export function sortSetups(setups: SavedSetup[]): SavedSetup[] {
 	return setups.slice().sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
  * Accept both the current `setups` array and the old `presets` array so data
  * written by an earlier version is kept.
- * @param {unknown} raw
- * @returns {SetupStore}
  */
-export function sanitizeSetupStore(raw) {
+export function sanitizeSetupStore(raw: unknown): SetupStore {
 	const store = emptySetupStore();
 	if (!raw || typeof raw !== 'object') return store;
 
-	const source = Array.isArray(raw.setups)
-		? raw.setups
-		: Array.isArray(raw.presets)
-			? raw.presets
+	const record = raw as Record<string, unknown>;
+	const source = Array.isArray(record.setups)
+		? record.setups
+		: Array.isArray(record.presets)
+			? record.presets
 			: null;
 	if (!source) return store;
 
-	const seen = Object.create(null);
+	const seen: Record<string, boolean> = Object.create(null);
 
 	for (const item of source) {
 		if (!item || typeof item !== 'object') continue;
-		const name = typeof item.name === 'string' ? item.name.trim() : '';
+		const entry = item as Record<string, unknown>;
+		const name = typeof entry.name === 'string' ? entry.name.trim() : '';
 		if (name === '' || name.length > SETUP_NAME_MAX) continue;
 		const key = name.toLowerCase();
 		if (seen[key]) continue;
 
-		const values = {};
-		const sourceValues = item.values && typeof item.values === 'object' ? item.values : {};
+		const values: Record<string, string> = {};
+		const sourceValues =
+			entry.values && typeof entry.values === 'object'
+				? (entry.values as Record<string, unknown>)
+				: {};
 		let legacyPriority = false;
 		for (const k of ALL_KEYS) {
-			let value = typeof sourceValues[k] === 'string' ? sourceValues[k] : '';
+			const rawValue = sourceValues[k];
+			let value = typeof rawValue === 'string' ? rawValue : '';
 			if (k === 'tubeType' && (value === 'tpu_gravel' || value === 'tpu_light')) {
 				value = 'tpu';
 			}
@@ -83,15 +102,15 @@ export function sanitizeSetupStore(raw) {
 		}
 
 		seen[key] = true;
-		const setup = {
+		const setup: SavedSetup = {
 			name,
 			values,
-			sameTireWidth: item.sameTireWidth === true,
+			sameTireWidth: entry.sameTireWidth === true,
 			tireWidthMode:
-				item.tireWidthMode === 'nominal' || item.tireWidthMode === 'measured'
-					? item.tireWidthMode
+				entry.tireWidthMode === 'nominal' || entry.tireWidthMode === 'measured'
+					? entry.tireWidthMode
 					: inferTireWidthMode(values),
-			tireWidthUnit: item.tireWidthUnit === 'in' ? 'in' : 'mm'
+			tireWidthUnit: entry.tireWidthUnit === 'in' ? 'in' : 'mm'
 		};
 		if (legacyPriority) {
 			setup.legacyPriority = true;
@@ -103,11 +122,7 @@ export function sanitizeSetupStore(raw) {
 	return store;
 }
 
-/**
- * @param {Storage | undefined} storage
- * @returns {SetupStore}
- */
-export function readSetupStore(storage) {
+export function readSetupStore(storage?: StorageReader): SetupStore {
 	try {
 		const target = storage || globalThis.localStorage;
 		const saved = target.getItem(SETUPS_KEY);
@@ -118,12 +133,7 @@ export function readSetupStore(storage) {
 	}
 }
 
-/**
- * @param {SetupStore} store
- * @param {Storage | undefined} storage
- * @returns {{ ok: boolean }}
- */
-export function writeSetupStore(store, storage) {
+export function writeSetupStore(store: SetupStore, storage?: StorageWriter): { ok: boolean } {
 	try {
 		const target = storage || globalThis.localStorage;
 		const cleanStore = {
@@ -143,22 +153,13 @@ export function writeSetupStore(store, storage) {
 	}
 }
 
-/**
- * @param {SavedSetup[]} setups
- * @param {string} name
- * @returns {SavedSetup | undefined}
- */
-export function findSetup(setups, name) {
+export function findSetup(setups: SavedSetup[], name: string): SavedSetup | undefined {
 	if (typeof name !== 'string' || name.trim() === '') return undefined;
 	const target = name.trim().toLowerCase();
 	return setups.find((setup) => setup.name.toLowerCase() === target);
 }
 
-/**
- * @param {string} name
- * @returns {string | null}
- */
-export function nameError(name) {
+export function nameError(name: unknown): string | null {
 	if (typeof name !== 'string' || name.trim() === '') {
 		return 'Enter a name for this setup.';
 	}
@@ -168,21 +169,13 @@ export function nameError(name) {
 	return null;
 }
 
-/**
- * @param {SetupStore} store
- * @param {{
- * 	name: string,
- * 	values: Record<string, string>,
- * 	sameTireWidth: boolean,
- * 	tireWidthMode?: 'nominal' | 'measured',
- * 	tireWidthUnit?: 'mm' | 'in'
- * }} setup
- * @returns {{ store: SetupStore, outcome: string, replaced: boolean }}
- */
-export function saveSetup(store, setup) {
+export function saveSetup(
+	store: SetupStore,
+	setup: SetupInput
+): { store: SetupStore; outcome: string; replaced: boolean } {
 	const name = setup.name.trim();
 	const existing = findSetup(store.setups, name);
-	const copy = {
+	const copy: SavedSetup = {
 		name,
 		values: Object.assign({}, setup.values),
 		sameTireWidth: setup.sameTireWidth === true,
@@ -202,13 +195,11 @@ export function saveSetup(store, setup) {
 	};
 }
 
-/**
- * @param {SetupStore} store
- * @param {string} selectedName
- * @param {string} newName
- * @returns {{ store: SetupStore, outcome: string, replaced: boolean }}
- */
-export function renameSetup(store, selectedName, newName) {
+export function renameSetup(
+	store: SetupStore,
+	selectedName: string,
+	newName: string
+): { store: SetupStore; outcome: string; replaced: boolean } {
 	const setup = findSetup(store.setups, selectedName);
 	if (!setup) return { store, outcome: 'missing', replaced: false };
 
@@ -229,7 +220,7 @@ export function renameSetup(store, selectedName, newName) {
 				sameTireWidth: item.sameTireWidth === true,
 				tireWidthMode: item.tireWidthMode === 'measured' ? 'measured' : 'nominal',
 				tireWidthUnit: item.tireWidthUnit === 'in' ? 'in' : 'mm'
-			};
+			} satisfies SavedSetup;
 		});
 
 	return {
@@ -239,12 +230,10 @@ export function renameSetup(store, selectedName, newName) {
 	};
 }
 
-/**
- * @param {SetupStore} store
- * @param {string} name
- * @returns {{ store: SetupStore, outcome: string }}
- */
-export function deleteSetup(store, name) {
+export function deleteSetup(
+	store: SetupStore,
+	name: string
+): { store: SetupStore; outcome: string } {
 	const setup = findSetup(store.setups, name);
 	if (!setup) return { store, outcome: 'missing' };
 	const setups = store.setups.filter((item) => item !== setup);

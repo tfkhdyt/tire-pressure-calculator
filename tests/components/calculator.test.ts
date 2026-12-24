@@ -23,7 +23,7 @@ const BASELINE_SETUP = {
 	sameTireWidth: true
 };
 
-async function fillBaseline(user) {
+async function fillBaseline(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
 	await user.click(screen.getByRole('radio', { name: /^Gravel/ }));
 	await user.click(screen.getByRole('radio', { name: /^700c/ }));
@@ -68,7 +68,7 @@ describe('calculator page', () => {
 
 		expect(await screen.findByText('Share Code Not Valid')).toBeInTheDocument();
 		expect(screen.getByText(/This Share code is not valid/)).toBeInTheDocument();
-		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
+		expect(document.getElementById('frontTarget')!.textContent!.trim()).toBe('--');
 	});
 
 	test('old input link parameters are ignored', async () => {
@@ -109,7 +109,7 @@ describe('calculator page', () => {
 
 		await user.click(screen.getByRole('button', { name: /Clear All/ }));
 
-		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
+		expect(document.getElementById('frontTarget')!.textContent!.trim()).toBe('--');
 		expect(screen.getByText('Required Fields Needed')).toBeInTheDocument();
 		expect(screen.getByLabelText(/Total weight/)).toHaveValue(null);
 		expect(screen.getByLabelText(/^Tire width \(mm\)/)).toHaveValue(null);
@@ -126,11 +126,11 @@ describe('calculator page', () => {
 		await user.click(screen.getByRole('button', { name: /Calculate/ }));
 
 		expect(await screen.findByText('Fix Invalid Values')).toBeInTheDocument();
-		expect(document.getElementById('err-totalWeight').textContent.trim()).toBe(
+		expect(document.getElementById('err-totalWeight')!.textContent!.trim()).toBe(
 			'Total weight must be between 35 and 160.'
 		);
 		expect(weight.classList.contains('invalid')).toBe(true);
-		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
+		expect(document.getElementById('frontTarget')!.textContent!.trim()).toBe('--');
 	});
 
 	test('clearing the same width checkbox shows the rear width field', async () => {
@@ -228,7 +228,7 @@ describe('calculator page', () => {
 		const saveDialog = await screen.findByRole('dialog');
 		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
 
-		expect(document.getElementById('err-setupDialogName').textContent.trim()).toBe(
+		expect(document.getElementById('err-setupDialogName')!.textContent!.trim()).toBe(
 			'Enter a name for this setup.'
 		);
 		expect(within(saveDialog).getByLabelText('Setup name')).toHaveAttribute(

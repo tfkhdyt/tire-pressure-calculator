@@ -9,7 +9,7 @@ describe('mobile menu', () => {
 		render(LayoutHarness);
 
 		const button = screen.getByRole('button', { name: 'Open menu' });
-		const sidebar = document.getElementById('mobile-menu');
+		const sidebar = document.getElementById('mobile-menu')!;
 
 		expect(button).toHaveAttribute('aria-expanded', 'false');
 		expect(sidebar).not.toHaveAttribute('open');
@@ -30,7 +30,7 @@ describe('mobile menu', () => {
 		await user.click(button);
 		await user.click(screen.getByRole('button', { name: 'Close menu' }));
 
-		const sidebar = document.getElementById('mobile-menu');
+		const sidebar = document.getElementById('mobile-menu')!;
 		expect(button).toHaveAttribute('aria-expanded', 'false');
 		expect(sidebar).not.toHaveAttribute('open');
 		expect(button).toHaveFocus();

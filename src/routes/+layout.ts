@@ -1,6 +1,8 @@
+import type { LayoutLoad } from './$types';
+
 export const prerender = true;
 
-export function load() {
+export const load = (() => {
 	return {
 		nav: [
 			{ href: '/', label: 'Home' },
@@ -9,4 +11,4 @@ export function load() {
 			{ href: '/privacy', label: 'Privacy policy' }
 		]
 	};
-}
+}) satisfies LayoutLoad;

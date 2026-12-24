@@ -19,7 +19,7 @@ const BASELINE_VALUES = {
 	priority: 'balanced'
 };
 
-async function fillBaseline(user) {
+async function fillBaseline(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
 	await user.click(screen.getByRole('radio', { name: /^Gravel/ }));
 	await user.click(screen.getByRole('radio', { name: /^700c/ }));
@@ -31,7 +31,7 @@ async function fillBaseline(user) {
 	await user.click(screen.getByRole('radio', { name: /^Balanced/ }));
 }
 
-async function saveAs(user, name) {
+async function saveAs(user: ReturnType<typeof userEvent.setup>, name: string) {
 	await user.click(screen.getByRole('button', { name: /^Save$/ }));
 	const dialog = await screen.findByRole('dialog');
 	const field = within(dialog).getByLabelText('Setup name');
@@ -40,18 +40,19 @@ async function saveAs(user, name) {
 	await user.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 }
 
-async function openSave(user) {
+async function openSave(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: /^Save$/ }));
 	return screen.findByRole('dialog');
 }
 
-async function openRename(user) {
+async function openRename(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: /^Rename$/ }));
 	return screen.findByRole('dialog');
 }
 
 function optionNames() {
-	return Array.from(screen.getByLabelText('Saved setups').options)
+	const select = screen.getByLabelText('Saved setups') as HTMLSelectElement;
+	return Array.from(select.options)
 		.map((option) => option.value)
 		.filter(Boolean);
 }
@@ -213,7 +214,7 @@ describe('saved setup management', () => {
 		expect(await screen.findByText('Setup "Alpha" updated.')).toBeInTheDocument();
 		expect(optionNames()).toEqual(['Alpha']);
 
-		const saved = JSON.parse(window.localStorage.getItem('presets'));
+		const saved = JSON.parse(window.localStorage.getItem('presets')!);
 		expect(saved.setups[0].values.totalWeight).toBe('85');
 
 		await user.clear(weight);
@@ -305,13 +306,13 @@ describe('saved setup management', () => {
 
 		await user.click(screen.getByRole('button', { name: /^Share$/ }));
 		const dialog = await screen.findByRole('dialog');
-		const code = within(dialog).getByLabelText('Share code').value;
-		const link = within(dialog).getByLabelText('Share link').value;
+		const code = (within(dialog).getByLabelText('Share code') as HTMLInputElement).value;
+		const link = (within(dialog).getByLabelText('Share link') as HTMLInputElement).value;
 
 		expect(code).toContain('-');
 		expect(link).toContain('?s=');
 
-		const decoded = decodeShareCode(link.split('?s=')[1]);
+		const decoded = decodeShareCode(link.split('?s=')[1])!;
 		expect(decoded.name).toBe('Alpha');
 		expect(decoded.values.totalWeight).toBe('75');
 		expect(decoded.values.bikeType).toBe('gravel');
@@ -319,7 +320,7 @@ describe('saved setup management', () => {
 
 	test('Share dialog copies the code and the link', async () => {
 		const user = userEvent.setup();
-		const writeText = vi.fn().mockResolvedValue();
+		const writeText = vi.fn().mockResolvedValue(undefined);
 		Object.defineProperty(navigator, 'clipboard', {
 			value: { writeText },
 			configurable: true
@@ -332,8 +333,8 @@ describe('saved setup management', () => {
 		await user.click(screen.getByRole('button', { name: /^Share$/ }));
 
 		const dialog = await screen.findByRole('dialog');
-		const code = within(dialog).getByLabelText('Share code').value;
-		const link = within(dialog).getByLabelText('Share link').value;
+		const code = (within(dialog).getByLabelText('Share code') as HTMLInputElement).value;
+		const link = (within(dialog).getByLabelText('Share link') as HTMLInputElement).value;
 
 		await user.click(within(dialog).getByRole('button', { name: /Copy code/ }));
 		expect(writeText).toHaveBeenCalledWith(code);
@@ -355,7 +356,7 @@ describe('saved setup management', () => {
 
 		await user.click(screen.getByRole('heading', { name: 'Saved setups' }));
 		const input = screen.getByLabelText('Load from Share code');
-		await user.type(input, code);
+		await user.type(input, code!);
 		await user.click(screen.getByRole('button', { name: /Load code/ }));
 
 		expect(await screen.findByText('Shared setup "Pasted setup" loaded.')).toBeInTheDocument();
@@ -396,7 +397,7 @@ describe('saved setup management', () => {
 		expect(await screen.findByText('This Share code is not valid. Check that you copied all of it.')).toBeInTheDocument();
 		expect(input).toHaveValue('NOT-A-CODE');
 		expect(screen.queryByText(/Shared setup/)).not.toBeInTheDocument();
-		expect(document.getElementById('frontTarget').textContent.trim()).toBe('--');
+		expect(document.getElementById('frontTarget')!.textContent!.trim()).toBe('--');
 	});
 
 	test('a Share link shows the shared notice and adds the setup', async () => {

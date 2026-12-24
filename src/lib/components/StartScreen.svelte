@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { Check, Compass, SlidersHorizontal } from '@lucide/svelte';
 </script>
 

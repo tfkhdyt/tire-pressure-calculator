@@ -20,37 +20,37 @@ const WORKED_VALUES = {
 	priority: 'balanced'
 };
 
-async function enterGuided(user) {
+async function enterGuided(user: ReturnType<typeof userEvent.setup>) {
 	render(Page);
 	await user.click(screen.getByRole('button', { name: /Guided mode/ }));
 	await screen.findByRole('heading', { name: /How much total weight/ });
 }
 
-function expectPhoto(file, extension = 'webp') {
-	const image = document.querySelector('.guided-photo img');
+function expectPhoto(file: string, extension = 'webp') {
+	const image = document.querySelector('.guided-photo img')!;
 	expect(image).not.toBeNull();
 	expect(image.getAttribute('src')).toBe('/guided/' + file + '.' + extension);
-	expect(image.getAttribute('alt').length).toBeGreaterThan(10);
-	expect(document.querySelector('.guided-photo figcaption').textContent.trim().length).toBeGreaterThan(
+	expect(image.getAttribute('alt')!.length).toBeGreaterThan(10);
+	expect(document.querySelector('.guided-photo figcaption')!.textContent!.trim().length).toBeGreaterThan(
 		10
 	);
 	expect(screen.getByText('Photo credit')).toBeInTheDocument();
 }
 
 function expectOptionPhotos() {
-	const group = document.querySelector('[role="radiogroup"]');
+	const group = document.querySelector('[role="radiogroup"]')!;
 	const images = Array.from(group.querySelectorAll('img.choice-photo'));
 	const radios = group.querySelectorAll('input[type="radio"]');
 	expect(images.length).toBe(radios.length);
 	expect(images.length).toBeGreaterThan(1);
 	for (const image of images) {
 		expect(image.getAttribute('src')).toMatch(/^\/guided\/[a-z0-9-]+\.(webp|svg)$/);
-		expect(image.getAttribute('alt').length).toBeGreaterThan(10);
+		expect(image.getAttribute('alt')!.length).toBeGreaterThan(10);
 	}
 	expect(screen.getByText('Photo credits')).toBeInTheDocument();
 }
 
-async function completeWorkedExample(user) {
+async function completeWorkedExample(user: ReturnType<typeof userEvent.setup>) {
 	await user.type(screen.getByLabelText(/Total weight/), '75');
 	await user.click(screen.getByRole('button', { name: /^Next$/ }));
 
@@ -164,8 +164,8 @@ describe('Guided mode', () => {
 		const user = userEvent.setup();
 		await enterGuided(user);
 
-		const topActions = document.querySelector('.guided-top-actions');
-		const stepActions = document.querySelector('.guided-step-actions');
+		const topActions = document.querySelector<HTMLElement>('.guided-top-actions')!;
+		const stepActions = document.querySelector<HTMLElement>('.guided-step-actions')!;
 		const back = within(stepActions).getByRole('button', { name: /^Back$/ });
 		const next = within(stepActions).getByRole('button', { name: /^Next$/ });
 
@@ -191,7 +191,7 @@ describe('Guided mode', () => {
 		const weight = screen.getByLabelText(/Total weight/);
 		await user.type(weight, '999');
 		await user.click(screen.getByRole('button', { name: /^Next$/ }));
-		expect(document.getElementById('err-totalWeight').textContent.trim()).toBe(
+		expect(document.getElementById('err-totalWeight')!.textContent!.trim()).toBe(
 			'Total weight must be between 35 and 160.'
 		);
 		await waitFor(() => expect(weight).toHaveFocus());

@@ -8,9 +8,10 @@ import {
 	tubeTypeOptions,
 	wheelSizeOptions
 } from '#lib/calculator/options.js';
+import type { ChoiceOption } from '#lib/calculator/options.js';
 import { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-const OPTION_GROUPS = {
+const OPTION_GROUPS: Record<string, ChoiceOption[]> = {
 	bikeType: bikeTypeOptions,
 	tubeType: tubeTypeOptions,
 	surface: surfaceOptions
@@ -60,13 +61,13 @@ describe('guided mode steps', () => {
 			if (!options) continue;
 			for (const option of options) {
 				expect(option.photo).toBeTruthy();
-				expect(option.photo.src).toMatch(/^\/guided\/[a-z0-9-]+\.(webp|svg)$/);
-				expect(option.photo.alt.length).toBeGreaterThan(10);
-				expect(option.photo.credit.label.length).toBeGreaterThan(0);
-				if (option.photo.credit.href) {
-					expect(option.photo.credit.href).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+				expect(option.photo!.src).toMatch(/^\/guided\/[a-z0-9-]+\.(webp|svg)$/);
+				expect(option.photo!.alt.length).toBeGreaterThan(10);
+				expect(option.photo!.credit.label.length).toBeGreaterThan(0);
+				if (option.photo!.credit.href) {
+					expect(option.photo!.credit.href).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
 				}
-				expect(existsSync(join(process.cwd(), 'static', option.photo.src))).toBe(true);
+				expect(existsSync(join(process.cwd(), 'static', option.photo!.src))).toBe(true);
 			}
 		}
 	});

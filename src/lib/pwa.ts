@@ -1,4 +1,4 @@
-export function registerServiceWorker() {
+export function registerServiceWorker(): void {
 	if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 	if (import.meta.env.DEV) return;
 	if (window.location.protocol === 'file:') return;

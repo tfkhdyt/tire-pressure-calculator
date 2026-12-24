@@ -1,77 +1,89 @@
-/**
- * @typedef {'gravel' | 'road_aero' | 'hybrid' | 'folding'} BikeType
- * @typedef {'comfort' | 'balanced' | 'efficiency'} Priority
- * @typedef {'cracked_asphalt' | 'smooth_asphalt' | 'deep_holes' | 'rough_gravel'} Surface
- * @typedef {'dry' | 'mixed' | 'wet'} Conditions
- * @typedef {'butyl' | 'tpu' | 'tubeless_hooked' | 'tubeless_hookless'} TubeType
- * @typedef {'measured' | 'estimated' | 'given'} WidthSource
- *
- * @typedef {object} CalculatorInput
- * @property {number} totalWeight Total weight in kg.
- * @property {BikeType} bikeType Bicycle type.
- * @property {number} wheelSize Bead seat diameter in mm.
- * @property {number | null} rimInternalWidth Rim internal width in mm, or null when blank.
- * @property {number} tireWidthFront Nominal front tire width in mm.
- * @property {number} tireWidthRear Nominal rear tire width in mm.
- * @property {number | null} measuredWidthFront Measured front tire width in mm, or null when blank.
- * @property {number | null} measuredWidthRear Measured rear tire width in mm, or null when blank.
- * @property {TubeType} tubeType Tube or tubeless system.
- * @property {Surface} surface Road surface.
- * @property {Conditions} conditions Surface conditions.
- * @property {Priority} priority Main priority.
- *
- * @typedef {object} CalculatorResult
- * @property {number} targetFront
- * @property {number} targetRear
- * @property {number} rangeFrontLow
- * @property {number} rangeFrontHigh
- * @property {number} rangeRearLow
- * @property {number} rangeRearHigh
- * @property {number} floorFront
- * @property {number} floorRear
- * @property {string} effWidthFront
- * @property {string} effWidthRear
- * @property {WidthSource} widthSourceFront
- * @property {WidthSource} widthSourceRear
- * @property {string} frontLoad
- * @property {string} rearLoad
- * @property {boolean} hooklessCapped
- */
+export type BikeType = 'gravel' | 'road_aero' | 'hybrid' | 'folding';
+export type Priority = 'comfort' | 'balanced' | 'efficiency';
+export type Surface = 'cracked_asphalt' | 'smooth_asphalt' | 'deep_holes' | 'rough_gravel';
+export type Conditions = 'dry' | 'mixed' | 'wet';
+export type TubeType = 'butyl' | 'tpu' | 'tubeless_hooked' | 'tubeless_hookless';
+export type WidthSource = 'measured' | 'estimated' | 'given';
 
-export const BIKE_FRONT_SPLIT = {
+export interface CalculatorInput {
+	/** Total weight in kg. */
+	totalWeight: number;
+	/** Bicycle type. */
+	bikeType: BikeType;
+	/** Bead seat diameter in mm. */
+	wheelSize: number;
+	/** Rim internal width in mm, or null when blank. */
+	rimInternalWidth: number | null;
+	/** Nominal front tire width in mm. */
+	tireWidthFront: number;
+	/** Nominal rear tire width in mm. */
+	tireWidthRear: number;
+	/** Measured front tire width in mm, or null when blank. */
+	measuredWidthFront: number | null;
+	/** Measured rear tire width in mm, or null when blank. */
+	measuredWidthRear: number | null;
+	/** Tube or tubeless system. */
+	tubeType: TubeType;
+	/** Road surface. */
+	surface: Surface;
+	/** Surface conditions. */
+	conditions: Conditions;
+	/** Main priority. */
+	priority: Priority;
+}
+
+export interface CalculatorResult {
+	targetFront: number;
+	targetRear: number;
+	rangeFrontLow: number;
+	rangeFrontHigh: number;
+	rangeRearLow: number;
+	rangeRearHigh: number;
+	floorFront: number;
+	floorRear: number;
+	effWidthFront: string;
+	effWidthRear: string;
+	widthSourceFront: WidthSource;
+	widthSourceRear: WidthSource;
+	frontLoad: string;
+	rearLoad: string;
+	hooklessCapped: boolean;
+}
+
+export const BIKE_FRONT_SPLIT: Record<BikeType, number> = {
 	gravel: 0.44,
 	road_aero: 0.47,
 	hybrid: 0.38,
 	folding: 0.36
 };
 
-export const PRIORITY_FACTOR = {
+export const PRIORITY_FACTOR: Record<Priority, number> = {
 	comfort: 1.0,
 	balanced: 1.07,
 	efficiency: 1.14
 };
 
-export const SURFACE_FACTOR = {
+export const SURFACE_FACTOR: Record<Surface, number> = {
 	cracked_asphalt: 1.0,
 	smooth_asphalt: 1.06,
 	deep_holes: 1.08,
 	rough_gravel: 0.94
 };
 
-export const CONDITION_FACTOR = {
+export const CONDITION_FACTOR: Record<Conditions, number> = {
 	dry: 1.0,
 	mixed: 0.95,
 	wet: 0.9
 };
 
-export const TUBE_FACTOR = {
+export const TUBE_FACTOR: Record<TubeType, number> = {
 	butyl: 1.0,
 	tpu: 0.97,
 	tubeless_hooked: 0.91,
 	tubeless_hookless: 0.91
 };
 
-export const FLOOR_FACTOR = {
+export const FLOOR_FACTOR: Record<'tubeless' | 'tubed', number> = {
 	tubeless: 0.9,
 	tubed: 1.0
 };
@@ -80,23 +92,15 @@ const HOOKLESS_CAP = 72;
 
 /**
  * Keep a value inside a range.
- * @param {number} val
- * @param {number} min
- * @param {number} max
- * @returns {number}
  */
-export function clamp(val, min, max) {
+export function clamp(val: number, min: number, max: number): number {
 	return Math.min(max, Math.max(min, val));
 }
 
 /**
  * Build one pressure range around a rounded target.
- * @param {number} target
- * @param {number} floor
- * @param {number} cap
- * @returns {{ low: number, high: number, capped: boolean }}
  */
-function buildRange(target, floor, cap) {
+function buildRange(target: number, floor: number, cap: number) {
 	const band = Math.max(1, Math.round(target * 0.05));
 	const highRaw = target + band;
 	const high = Math.min(cap, highRaw);
@@ -106,10 +110,8 @@ function buildRange(target, floor, cap) {
 
 /**
  * Estimate the pressure for both wheels.
- * @param {CalculatorInput} p
- * @returns {CalculatorResult}
  */
-export function calculate(p) {
+export function calculate(p: CalculatorInput): CalculatorResult {
 	const staticFrontShare = BIKE_FRONT_SPLIT[p.bikeType];
 	const effFrontShare = 0.5 + 0.5 * (staticFrontShare - 0.5);
 	const effRearShare = 1 - effFrontShare;
@@ -117,9 +119,10 @@ export function calculate(p) {
 	const frontLoadEff = p.totalWeight * effFrontShare;
 	const rearLoadEff = p.totalWeight * effRearShare;
 
-	const rimEstimated = p.rimInternalWidth === null;
-	const rimFront = rimEstimated ? clamp(p.tireWidthFront * 0.55, 15, 32) : p.rimInternalWidth;
-	const rimRear = rimEstimated ? clamp(p.tireWidthRear * 0.55, 15, 32) : p.rimInternalWidth;
+	const rim = p.rimInternalWidth;
+	const rimEstimated = rim === null;
+	const rimFront = rim === null ? clamp(p.tireWidthFront * 0.55, 15, 32) : rim;
+	const rimRear = rim === null ? clamp(p.tireWidthRear * 0.55, 15, 32) : rim;
 
 	const measuredFront = p.measuredWidthFront ?? null;
 	const measuredRear = p.measuredWidthRear ?? null;
@@ -132,8 +135,10 @@ export function calculate(p) {
 			? p.tireWidthRear + 0.4 * (rimRear - 0.5 * p.tireWidthRear)
 			: measuredRear;
 
-	const widthSourceFront = measuredFront !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
-	const widthSourceRear = measuredRear !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
+	const widthSourceFront: WidthSource =
+		measuredFront !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
+	const widthSourceRear: WidthSource =
+		measuredRear !== null ? 'measured' : rimEstimated ? 'estimated' : 'given';
 
 	// Reference calibration point: 65 kg gravel, 40 mm on 22 mm rim, 700c -> 30.0 psi front / 33.02 psi rear
 	const refLoadFront = 65 * 0.47;
@@ -207,28 +212,21 @@ export function calculate(p) {
 
 /**
  * Format a pressure in psi.
- * @param {number} psi
- * @returns {string}
  */
-export function formatPressure(psi) {
+export function formatPressure(psi: number): string {
 	return Math.round(psi) + ' psi';
 }
 
 /**
  * Format the secondary bar label shown below the main value.
- * @param {number} psi
- * @returns {string}
  */
-export function formatSecondaryPressure(psi) {
+export function formatSecondaryPressure(psi: number): string {
 	return (psi * 0.0689476).toFixed(2) + ' bar';
 }
 
 /**
  * Format a pressure range in psi.
- * @param {number} lowPsi
- * @param {number} highPsi
- * @returns {string}
  */
-export function formatRange(lowPsi, highPsi) {
+export function formatRange(lowPsi: number, highPsi: number): string {
 	return Math.round(lowPsi) + ' to ' + Math.round(highPsi) + ' psi';
 }

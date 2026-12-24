@@ -1,4 +1,27 @@
-export const GUIDED_STEPS = [
+export interface GuidedPhotoCredit {
+	label: string;
+	href?: string;
+}
+
+export interface GuidedPhoto {
+	src: string;
+	width: number;
+	height: number;
+	alt: string;
+	caption: string;
+	credits: GuidedPhotoCredit[];
+	creditNote?: string;
+}
+
+export interface GuidedStep {
+	key: string;
+	question: string;
+	help: string;
+	example: string;
+	photo: GuidedPhoto | null;
+}
+
+export const GUIDED_STEPS: GuidedStep[] = [
 	{
 		key: 'totalWeight',
 		question: 'How much total weight is on the bicycle?',

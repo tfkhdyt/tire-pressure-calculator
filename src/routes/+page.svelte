@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { onMount } from 'svelte';
 	import StartScreen from '#lib/components/StartScreen.svelte';
 	import '#lib/styles/calculator.css';

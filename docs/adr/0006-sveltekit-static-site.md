@@ -1,6 +1,6 @@
 # SvelteKit with static prerender replaces the no-build app
 
-Status: Accepted. This decision supersedes ADR 0003, ADR 0004, and ADR 0005.
+Status: Accepted. This decision supersedes ADR 0003, ADR 0004, and ADR 0005. The TypeScript rejection is superseded by [ADR 0008](./0008-typescript-source.md).
 
 The site is now a SvelteKit 3 app with Svelte 5 runes, and every route is prerendered by `@sveltejs/adapter-static`. The code is JavaScript with JSDoc annotations, not TypeScript. The calculator page is built from components, and the arithmetic, field metadata, preset store, theme helper, and share link live in plain modules under `src/lib/`. The build writes to `build/`. Cloudflare Workers serves that directory as static assets, so there is still no server runtime for user data.
 
@@ -10,7 +10,7 @@ The calculator was 669 lines of imperative DOM code. Form state, validation, res
 
 - Keep the plain HTML and classic scripts. Rejected because the DOM glue was the main source of coupling, and the test suite had to match HTML text with regular expressions.
 - Use SvelteKit with SSR on Cloudflare. Rejected because the site has no server-side work. Static prerender keeps the privacy claim, the hosting cost, and the failure modes the same.
-- Use TypeScript. Rejected by the project owner. JSDoc keeps editor help and a readable contract without a type check step.
+- Use TypeScript. Rejected by the project owner. JSDoc keeps editor help and a readable contract without a type check step. Superseded by [ADR 0008](./0008-typescript-source.md).
 - Keep the hand-maintained service worker precache list. Rejected because SvelteKit output uses hashed file names. `@vite-pwa/sveltekit` injects the list at build time and keeps the stale-while-revalidate fetch handler.
 - Keep the mobile navigation drawer. Replaced by a footer navigation on narrow screens, so the page links and the theme control need no dialog, backdrop, or focus trap.
 

@@ -66,8 +66,8 @@ describe('calculator state', () => {
 		calc.calculate();
 
 		expect(calc.errors).toEqual({});
-		expect(calc.output.result.effWidthFront).toBe('42.5');
-		expect(calc.output.result.effWidthRear).toBe('42.5');
+		expect(calc.output!.result.effWidthFront).toBe('42.5');
+		expect(calc.output!.result.effWidthRear).toBe('42.5');
 
 		calc.sameTireWidth = false;
 		expect(calc.canSave).toBe(false);
@@ -78,8 +78,8 @@ describe('calculator state', () => {
 		calc.values.measuredWidthFront = '42.5';
 		calc.calculate();
 
-		expect(calc.output.result.effWidthFront).toBe('40.8');
-		expect(calc.output.result.widthSourceFront).toBe('given');
+		expect(calc.output!.result.effWidthFront).toBe('40.8');
+		expect(calc.output!.result.widthSourceFront).toBe('given');
 	});
 
 	test('measured mode requires and uses the measured width', () => {
@@ -94,9 +94,9 @@ describe('calculator state', () => {
 		calc.calculate();
 
 		expect(calc.canCalculate).toBe(true);
-		expect(calc.output.result.widthSourceFront).toBe('measured');
-		expect(calc.output.result.targetFront).toBe(31);
-		expect(calc.output.result.targetRear).toBe(34);
+		expect(calc.output!.result.widthSourceFront).toBe('measured');
+		expect(calc.output!.result.targetFront).toBe(31);
+		expect(calc.output!.result.targetRear).toBe(34);
 	});
 
 	test('switches between millimetres and inches and converts values', () => {
@@ -108,8 +108,8 @@ describe('calculator state', () => {
 		expect(calc.values.tireWidthRear).toBe('1.57');
 
 		calc.calculate();
-		expect(calc.output.result.targetFront).toBe(33);
-		expect(calc.output.result.targetRear).toBe(36);
+		expect(calc.output!.result.targetFront).toBe(33);
+		expect(calc.output!.result.targetRear).toBe(36);
 
 		calc.setTireWidthUnit('mm');
 		expect(calc.values.tireWidthFront).toBe('39.88');
@@ -145,8 +145,8 @@ describe('calculator state', () => {
 
 		expect(calc.tireWidthMode).toBe('measured');
 		expect(calc.tireWidthUnit).toBe('in');
-		expect(calc.output.result.widthSourceFront).toBe('measured');
-		expect(calc.output.result.effWidthFront).toBe('44.4');
+		expect(calc.output!.result.widthSourceFront).toBe('measured');
+		expect(calc.output!.result.effWidthFront).toBe('44.4');
 	});
 
 	test('an older setup with measured widths switches to measured mode', () => {
@@ -163,7 +163,7 @@ describe('calculator state', () => {
 
 		expect(calc.tireWidthMode).toBe('measured');
 		expect(calc.tireWidthUnit).toBe('mm');
-		expect(calc.output.result.effWidthFront).toBe('42.5');
+		expect(calc.output!.result.effWidthFront).toBe('42.5');
 	});
 
 	test('maps legacy saved setup values and shows a migration notice', () => {
@@ -183,16 +183,16 @@ describe('calculator state', () => {
 		expect(calc.values.priority).toBe('balanced');
 		expect(calc.values.conditions).toBe('mixed');
 		expect(calc.migrationNotice).toContain('protection priority');
-		expect(calc.output.result.targetFront).toBe(34);
-		expect(calc.output.result.targetRear).toBe(37);
+		expect(calc.output!.result.targetFront).toBe(34);
+		expect(calc.output!.result.targetRear).toBe(37);
 	});
 
 	test('calculates the worked example', () => {
 		const calc = makeCalculator();
 		calc.calculate();
 
-		expect(calc.output.result.targetFront).toBe(33);
-		expect(calc.output.result.targetRear).toBe(36);
+		expect(calc.output!.result.targetFront).toBe(33);
+		expect(calc.output!.result.targetRear).toBe(36);
 		expect(calc.missing).toEqual([]);
 		expect(calc.errors).toEqual({});
 	});
@@ -239,8 +239,8 @@ describe('calculator state', () => {
 		expect(calc.values.bikeType).toBe('gravel');
 		expect(calc.sameTireWidth).toBe(true);
 		expect(calc.output).not.toBeNull();
-		expect(calc.output.result.targetFront).toBe(33);
-		expect(calc.output.result.targetRear).toBe(36);
+		expect(calc.output!.result.targetFront).toBe(33);
+		expect(calc.output!.result.targetRear).toBe(36);
 		expect(calc.showMissing).toBe(false);
 		expect(calc.missing).toEqual([]);
 	});
@@ -249,19 +249,19 @@ describe('calculator state', () => {
 		const calc = new CalculatorState();
 		calc.loadFromSearch('?s=' + encodeShareCode(SHARED_SETUP));
 
-		expect(calc.sharedSetup.name).toBe('Worked example');
-		expect(calc.sharedSetup.values.totalWeight).toBe('75');
+		expect(calc.sharedSetup!.name).toBe('Worked example');
+		expect(calc.sharedSetup!.values.totalWeight).toBe('75');
 	});
 
 	test('builds a Share link for a saved setup', () => {
 		const calc = new CalculatorState();
-		const url = new URL(calc.shareUrlForSetup(SHARED_SETUP, 'https://example.test', '/'));
+		const url = new URL(calc.shareUrlForSetup(SHARED_SETUP, 'https://example.test', '/')!);
 
 		expect(url.pathname).toBe('/');
 		expect(url.searchParams.has('s')).toBe(true);
 		expect(url.searchParams.has('totalWeight')).toBe(false);
 
-		const decoded = decodeShareCode(url.searchParams.get('s'));
+		const decoded = decodeShareCode(url.searchParams.get('s'))!;
 		expect(decoded.name).toBe('Worked example');
 		expect(decoded.values.totalWeight).toBe('75');
 	});
@@ -321,8 +321,8 @@ describe('calculator state', () => {
 		});
 
 		expect(calc.values.totalWeight).toBe('85');
-		expect(calc.output.result.targetFront).toBe(36);
-		expect(calc.output.result.targetRear).toBe(40);
+		expect(calc.output!.result.targetFront).toBe(36);
+		expect(calc.output!.result.targetRear).toBe(40);
 	});
 
 	test('clear all resets the form and recalculates the empty state', () => {

@@ -7,7 +7,7 @@ import {
 	themeState
 } from '#lib/theme.svelte.js';
 
-function setSystemDark(isDark) {
+function setSystemDark(isDark: boolean) {
 	window.matchMedia = vi.fn().mockImplementation((query) => ({
 		matches: isDark,
 		media: query,

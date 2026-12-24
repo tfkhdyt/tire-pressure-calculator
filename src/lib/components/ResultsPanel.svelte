@@ -1,16 +1,17 @@
-<script>
+<script lang="ts">
 	import {
 		formatPressure,
 		formatRange,
 		formatSecondaryPressure
 	} from '#lib/calculator/logic.js';
+	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-	let { calc } = $props();
+	let { calc }: { calc: CalculatorState } = $props();
 
 	const view = $derived.by(() => {
 		if (!calc.output) return null;
 		const { params, result } = calc.output;
-		const widthNote = (source) =>
+		const widthNote = (source: string) =>
 			source === 'measured'
 				? ' (measured)'
 				: source === 'estimated'

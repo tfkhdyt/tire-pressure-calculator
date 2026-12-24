@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import ThemeControl from '#lib/components/ThemeControl.svelte';
 </script>
 

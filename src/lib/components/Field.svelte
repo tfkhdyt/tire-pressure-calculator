@@ -1,5 +1,7 @@
-<script>
+<script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { tooltip, toggleTip } from '#lib/tooltip.svelte.js';
+	import type { SelectOption } from '#lib/calculator/fields.js';
 
 	let {
 		id,
@@ -21,7 +23,28 @@
 		onchange = undefined,
 		addon = undefined,
 		value = $bindable(''),
-		children
+		children = undefined
+	}: {
+		id: string;
+		label: string;
+		class?: string;
+		help?: string;
+		tip?: string;
+		hint?: string;
+		required?: boolean;
+		invalid?: boolean;
+		error?: string;
+		type?: 'select' | 'number';
+		options?: SelectOption[];
+		placeholder?: string;
+		min?: number;
+		max?: number;
+		step?: number;
+		inputmode?: 'decimal' | 'numeric' | 'text' | 'search' | 'email' | 'tel' | 'url' | 'none';
+		onchange?: (event: Event) => void;
+		addon?: Snippet;
+		value?: string;
+		children?: Snippet;
 	} = $props();
 
 	const describedby = $derived(

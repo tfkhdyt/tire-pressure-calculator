@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { ArrowLeft, ArrowRight, Calculator, LogOut, RotateCcw } from '@lucide/svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
@@ -14,26 +14,40 @@
 		tubeTypeOptions,
 		wheelSizeOptions
 	} from '#lib/calculator/options.js';
+	import type { ChoiceOption, PhotoCredit } from '#lib/calculator/options.js';
+	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-	const OPTION_GROUPS = {
+	const OPTION_GROUPS: Record<string, ChoiceOption[]> = {
 		bikeType: bikeTypeOptions,
 		wheelSize: wheelSizeOptions,
 		tubeType: tubeTypeOptions,
 		surface: surfaceOptions
 	};
 
-	let { calc, onexit, onstartover, completed = $bindable(false) } = $props();
+	let {
+		calc,
+		onexit,
+		onstartover = undefined,
+		completed = $bindable(false)
+	}: {
+		calc: CalculatorState;
+		onexit: () => void;
+		onstartover?: () => void | Promise<void>;
+		completed?: boolean;
+	} = $props();
 
-	let stepIndex = $state(0);
-	let errors = $state({});
-	let headingEl = $state(null);
-	let completeHeadingEl = $state(null);
+	let stepIndex: number = $state(0);
+	let errors: Record<string, string> = $state({});
+	let headingEl: HTMLElement | null = $state(null);
+	let completeHeadingEl: HTMLElement | null = $state(null);
 
 	const step = $derived(GUIDED_STEPS[stepIndex]);
 	const isLast = $derived(stepIndex === GUIDED_STEPS.length - 1);
 	const canProceed = $derived(calc.isGuidedStepFilled(step.key));
 	const optionCredits = $derived(
-		(OPTION_GROUPS[step.key] ?? []).map((option) => option.photo?.credit).filter(Boolean)
+		(OPTION_GROUPS[step.key] ?? [])
+			.map((option) => option.photo?.credit)
+			.filter((credit): credit is PhotoCredit => Boolean(credit))
 	);
 	const frontLabel = $derived(
 		tireWidthLabel('tireWidthFront', {
@@ -50,7 +64,7 @@
 	const frontDisplay = $derived(widthDisplayRule('tireWidthFront', calc.tireWidthUnit));
 	const rearDisplay = $derived(widthDisplayRule('tireWidthRear', calc.tireWidthUnit));
 
-	function applyGuidedDefaults() {
+	function applyGuidedDefaults(): void {
 		if (String(calc.values.conditions ?? '').trim() === '') {
 			calc.values.conditions = 'mixed';
 		}
@@ -64,46 +78,48 @@
 		tick().then(() => headingEl?.focus());
 	});
 
-	function clearError(key) {
+	function clearError(key: string): void {
 		if (!errors[key]) return;
 		const next = { ...errors };
 		delete next[key];
 		errors = next;
 	}
 
-	function onFieldInput(event) {
-		const key = event.target.id;
+	function onFieldInput(event: Event): void {
+		const target = event.target;
+		if (!(target instanceof HTMLElement)) return;
+		const key = target.id;
 		if (!key) return;
 		clearError(key);
 		if (key in calc.values) calc.onInput(key);
 	}
 
-	function choose(key, value) {
+	function choose(key: string, value: string): void {
 		calc.values[key] = value;
 		calc.onInput(key);
 		clearError(key);
 	}
 
-	function setDifferentRear(checked) {
+	function setDifferentRear(checked: boolean): void {
 		calc.sameTireWidth = !checked;
 		calc.onInput('tireWidthFront');
 		calc.onInput('tireWidthRear');
 		clearError('tireWidthRear');
 	}
 
-	function onTireWidthUnit(value) {
+	function onTireWidthUnit(value: string): void {
 		calc.setTireWidthUnit(value);
 		clearError('tireWidthFront');
 		clearError('tireWidthRear');
 	}
 
-	async function focusFirstError() {
+	async function focusFirstError(): Promise<void> {
 		await tick();
 		const key = Object.keys(errors)[0];
 		if (key) document.getElementById(key)?.focus();
 	}
 
-	async function next() {
+	async function next(): Promise<void> {
 		const stepErrors = calc.validateGuidedStep(step.key);
 		errors = stepErrors;
 		if (Object.keys(stepErrors).length > 0) {
@@ -117,7 +133,7 @@
 		headingEl?.focus();
 	}
 
-	async function back() {
+	async function back(): Promise<void> {
 		if (stepIndex === 0) return;
 		stepIndex -= 1;
 		errors = {};
@@ -125,7 +141,7 @@
 		headingEl?.focus();
 	}
 
-	async function skipRim() {
+	async function skipRim(): Promise<void> {
 		calc.values.rimInternalWidth = '';
 		calc.onInput('rimInternalWidth');
 		errors = {};
@@ -134,14 +150,14 @@
 		headingEl?.focus();
 	}
 
-	function stepIndexForField(key) {
+	function stepIndexForField(key: string): number {
 		if (key === 'tireWidthFront' || key === 'tireWidthRear') {
 			return GUIDED_STEPS.findIndex((item) => item.key === 'tireWidth');
 		}
 		return GUIDED_STEPS.findIndex((item) => item.key === key);
 	}
 
-	async function calculateFinal() {
+	async function calculateFinal(): Promise<void> {
 		const stepErrors = calc.validateGuidedStep(step.key);
 		errors = stepErrors;
 		if (Object.keys(stepErrors).length > 0) {
@@ -176,7 +192,7 @@
 		}
 	}
 
-	async function onSubmit(event) {
+	async function onSubmit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		if (isLast) {
 			await calculateFinal();
@@ -185,7 +201,7 @@
 		}
 	}
 
-	async function changeAnswers() {
+	async function changeAnswers(): Promise<void> {
 		completed = false;
 		stepIndex = GUIDED_STEPS.length - 1;
 		errors = {};
@@ -193,7 +209,7 @@
 		headingEl?.focus();
 	}
 
-	async function startOver() {
+	async function startOver(): Promise<void> {
 		await onstartover?.();
 		applyGuidedDefaults();
 		stepIndex = 0;

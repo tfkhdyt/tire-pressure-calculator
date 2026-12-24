@@ -160,22 +160,24 @@ Read the [privacy policy](https://tire-pressure.hidayat.dev/privacy) for the ful
 
 ## Development
 
-The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. The code is JavaScript with JSDoc annotations. There is no TypeScript source and no type check step.
+The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. The code is TypeScript. `svelte-check` checks the TypeScript and Svelte files with TypeScript 7 through `@sveltejs/ts-content-mapper`. Svelte support for TypeScript 7 is experimental. `src/sw.js` and `scripts/check-build.mjs` stay JavaScript because they run in the service worker and directly under Node.
 
 - `src/routes/` holds the four pages: the landing page at `/`, the calculator page at `/calculator`, the methodology page at `/methodology`, and the privacy page at `/privacy`.
 - `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
 - `src/lib/components/` holds the landing page start screen, Guided mode, the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
 - `src/lib/calculator/` holds the arithmetic, the field metadata, the shared choice options, the Guided mode steps, and the form state.
-- `src/lib/saved-setups.js`, `src/lib/share-code.js`, `src/lib/theme.svelte.js`, `src/lib/tooltip.svelte.js`, and `src/lib/pwa.js` hold the browser-side helpers.
+- `src/lib/saved-setups.ts`, `src/lib/share-code.ts`, `src/lib/theme.svelte.ts`, `src/lib/tooltip.svelte.ts`, and `src/lib/pwa.ts` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
 - `static/` holds the manifest, the favicon, the icons, and the Guided mode photos in `static/guided/`.
+
+Run the type check with `pnpm check`. It runs `svelte-check` with TypeScript 7. The CI workflow runs it before the tests and the build.
 
 Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the public calculator validation set, the saved setup store, Share codes, theme resolution, the landing page, Guided mode steps and photos, the form flows, and the theme control.
 
 The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the four pages, the manifest, the icons, the Guided mode photos, the service worker, and every local link exist in `build/`.
 
-Edit a file and let the development server reload the page. Check changes against the worked example and the quick reference table on the methodology page. Keep `src/lib/calculator/logic.js` and the methodology page in step when you change the arithmetic.
+Edit a file and let the development server reload the page. Check changes against the worked example and the quick reference table on the methodology page. Keep `src/lib/calculator/logic.ts` and the methodology page in step when you change the arithmetic.
 
 The layout is mobile first and meets WCAG 2.2 AA. All text is at least 16px and every control is at least 44px by 44px at every width. See [ADR 0002](./docs/adr/0002-accessible-desktop-sizes.md). See [ADR 0006](./docs/adr/0006-sveltekit-static-site.md) for the framework, build, service worker, and test decisions. It replaces ADR 0003, ADR 0004, and ADR 0005.
 
@@ -196,7 +198,7 @@ pnpm deploy
 
 ## Contributing
 
-Issues and pull requests are welcome at [github.com/tfkhdyt/tire-pressure-calculator](https://github.com/tfkhdyt/tire-pressure-calculator). Keep `src/lib/calculator/logic.js` and the methodology page in step when you change the arithmetic.
+Issues and pull requests are welcome at [github.com/tfkhdyt/tire-pressure-calculator](https://github.com/tfkhdyt/tire-pressure-calculator). Keep `src/lib/calculator/logic.ts` and the methodology page in step when you change the arithmetic.
 
 ## Credits
 

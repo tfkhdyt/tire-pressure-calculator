@@ -1,5 +1,8 @@
-<script>
-	let { value = 'mm', onChange = undefined } = $props();
+<script lang="ts">
+	let {
+		value = 'mm',
+		onChange = undefined
+	}: { value?: string; onChange?: (value: string) => void } = $props();
 </script>
 
 <div class="unit-toggle" role="radiogroup" aria-label="Tire width unit">

@@ -1,6 +1,26 @@
+import type { Component } from 'svelte';
 import { Armchair, CloudRain, CloudSun, Gauge, Scale, Sun } from '@lucide/svelte';
 
-export const bikeTypeOptions = [
+export interface PhotoCredit {
+	label: string;
+	href?: string;
+}
+
+export interface OptionPhoto {
+	src: string;
+	alt: string;
+	credit: PhotoCredit;
+}
+
+export interface ChoiceOption {
+	value: string;
+	title: string;
+	subtitle?: string;
+	icon?: Component;
+	photo?: OptionPhoto;
+}
+
+export const bikeTypeOptions: ChoiceOption[] = [
 	{
 		value: 'gravel',
 		title: 'Gravel and endurance road',
@@ -55,7 +75,7 @@ export const bikeTypeOptions = [
 	}
 ];
 
-export const wheelSizeOptions = [
+export const wheelSizeOptions: ChoiceOption[] = [
 	{ value: '622', title: '700c / 29 in', subtitle: '622 mm' },
 	{ value: '584', title: '650b / 27.5 in', subtitle: '584 mm' },
 	{ value: '559', title: '26 in', subtitle: '559 mm' },
@@ -64,7 +84,7 @@ export const wheelSizeOptions = [
 	{ value: '349', title: '16 in', subtitle: '349 mm' }
 ];
 
-export const tubeTypeOptions = [
+export const tubeTypeOptions: ChoiceOption[] = [
 	{
 		value: 'butyl',
 		title: 'Butyl tube',
@@ -113,7 +133,7 @@ export const tubeTypeOptions = [
 	}
 ];
 
-export const surfaceOptions = [
+export const surfaceOptions: ChoiceOption[] = [
 	{
 		value: 'smooth_asphalt',
 		title: 'Smooth',
@@ -168,13 +188,13 @@ export const surfaceOptions = [
 	}
 ];
 
-export const conditionOptions = [
+export const conditionOptions: ChoiceOption[] = [
 	{ value: 'dry', title: 'Dry', icon: Sun },
 	{ value: 'mixed', title: 'Mixed', icon: CloudSun },
 	{ value: 'wet', title: 'Wet', icon: CloudRain }
 ];
 
-export const priorityOptions = [
+export const priorityOptions: ChoiceOption[] = [
 	{ value: 'comfort', title: 'Comfort', subtitle: 'Absorb bumps', icon: Armchair },
 	{ value: 'balanced', title: 'Balanced', subtitle: 'Comfort and speed', icon: Scale },
 	{ value: 'efficiency', title: 'Efficiency', subtitle: 'Low flex for speed', icon: Gauge }

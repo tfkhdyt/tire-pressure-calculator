@@ -7,13 +7,13 @@ export default defineConfig({
 	resolve: {
 		conditions: ['browser'],
 		alias: {
-			'$app/state': new URL('./tests/mocks/app-state.js', import.meta.url).pathname
+			'$app/state': new URL('./tests/mocks/app-state.ts', import.meta.url).pathname
 		}
 	},
 	test: {
 		environment: 'jsdom',
-		include: ['tests/**/*.test.js'],
-		setupFiles: ['tests/setup.js'],
+		include: ['tests/**/*.test.ts'],
+		setupFiles: ['tests/setup.ts'],
 		restoreMocks: true
 	}
 });

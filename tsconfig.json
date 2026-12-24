@@ -1,0 +1,22 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"types": ["$app/types", "vite/client", "node"],
+		"strict": true
+	},
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.svelte",
+		"tests/**/*.ts",
+		"tests/**/*.svelte",
+		"vite.config.ts",
+		"vitest.config.ts"
+	],
+	"exclude": ["node_modules", "build", ".svelte-kit", "src/sw.js", "scripts/check-build.mjs"],
+	"contentMappers": [
+		{
+			"package": "@sveltejs/ts-content-mapper",
+			"include": ["src/**/*", "tests/**/*"]
+		}
+	]
+}

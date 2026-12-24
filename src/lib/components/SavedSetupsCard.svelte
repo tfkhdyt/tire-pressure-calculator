@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { Save, FolderOpen, Pencil, Trash2, Share2, Copy } from '@lucide/svelte';
 	import {
@@ -11,30 +11,37 @@
 		saveSetup,
 		writeSetupStore
 	} from '#lib/saved-setups.js';
+	import type { SetupStore } from '#lib/saved-setups.js';
 	import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
+	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
-	let { calc, onopenform = undefined } = $props();
+	type DialogMode = '' | 'save' | 'rename' | 'delete' | 'share';
 
-	const STORAGE_MESSAGES = {
+	let {
+		calc,
+		onopenform = undefined
+	}: { calc: CalculatorState; onopenform?: () => void } = $props();
+
+	const STORAGE_MESSAGES: Record<string, string> = {
 		saved: 'Browser storage is unavailable. The setup was not saved.',
 		renamed: 'Browser storage is unavailable. The setup was not renamed.',
 		deleted: 'Browser storage is unavailable. The setup was not deleted.'
 	};
 
-	let store = $state(emptySetupStore());
-	let selectedName = $state('');
-	let status = $state('');
-	let dialogMode = $state('');
-	let dialogName = $state('');
-	let dialogError = $state('');
-	let dialogStatus = $state('');
-	let shareCode = $state('');
-	let shareLink = $state('');
-	let codeInput = $state('');
-	let codeError = $state('');
-	let dialogEl = $state(null);
-	let dialogInput = $state(null);
-	let detailsEl = $state(null);
+	let store: SetupStore = $state(emptySetupStore());
+	let selectedName: string = $state('');
+	let status: string = $state('');
+	let dialogMode = $state<DialogMode>('');
+	let dialogName: string = $state('');
+	let dialogError: string = $state('');
+	let dialogStatus: string = $state('');
+	let shareCode: string = $state('');
+	let shareLink: string = $state('');
+	let codeInput: string = $state('');
+	let codeError: string = $state('');
+	let dialogEl: HTMLDialogElement | null = $state(null);
+	let dialogInput: HTMLInputElement | null = $state(null);
+	let detailsEl: HTMLDetailsElement | null = $state(null);
 	let wasShared = false;
 
 	onMount(() => {
@@ -83,14 +90,14 @@
 		dialogMode === 'delete' ? 'Delete' : dialogMode === 'rename' ? 'Rename' : 'Save'
 	);
 
-	function showStatus(message) {
+	function showStatus(message: string): void {
 		status = message;
 		window.setTimeout(() => {
 			if (status === message) status = '';
 		}, 3000);
 	}
 
-	function setDialogError(message) {
+	function setDialogError(message: string): void {
 		dialogError = message;
 	}
 
@@ -98,7 +105,7 @@
 		return findSetup(store.setups, selectedName);
 	}
 
-	function persist(result) {
+	function persist(result: { store: SetupStore; outcome: string }): boolean {
 		const written = writeSetupStore(result.store);
 		if (!written.ok) {
 			showStatus(STORAGE_MESSAGES[result.outcome]);
@@ -108,16 +115,16 @@
 		return true;
 	}
 
-	function focusFirstInvalid() {
+	function focusFirstInvalid(): void {
 		const key = calc.firstInvalidKey;
 		if (key) document.getElementById(key)?.focus();
 	}
 
-	function formatShareCode(code) {
-		return code ? code.match(/.{1,4}/g).join('-') : '';
+	function formatShareCode(code: string | null): string {
+		return code ? (code.match(/.{1,4}/g) ?? []).join('-') : '';
 	}
 
-	function extractShareCode(text) {
+	function extractShareCode(text: string): string {
 		const value = text.trim();
 		if (value === '') return '';
 		try {
@@ -128,7 +135,7 @@
 		}
 	}
 
-	function loadFromCode(event) {
+	function loadFromCode(event: SubmitEvent): void {
 		event.preventDefault();
 		calc.shareCodeError = '';
 		const code = extractShareCode(codeInput);
@@ -152,7 +159,7 @@
 		showStatus('Share code loaded.');
 	}
 
-	function openDialog(mode, name) {
+	function openDialog(mode: DialogMode, name?: string): void {
 		const setup = findSelected();
 		dialogMode = mode;
 		dialogName = name ?? (setup ? setup.name : '');
@@ -199,7 +206,7 @@
 		});
 	}
 
-	function resetDialog() {
+	function resetDialog(): void {
 		dialogMode = '';
 		dialogName = '';
 		dialogStatus = '';
@@ -208,7 +215,7 @@
 		setDialogError('');
 	}
 
-	function closeDialog() {
+	function closeDialog(): void {
 		if (!dialogEl) return;
 		if (typeof dialogEl.close === 'function' && dialogEl.open) {
 			dialogEl.close();
@@ -218,11 +225,11 @@
 		resetDialog();
 	}
 
-	function onDialogInput() {
+	function onDialogInput(): void {
 		setDialogError('');
 	}
 
-	function onDialogSubmit(event) {
+	function onDialogSubmit(event: SubmitEvent): void {
 		event.preventDefault();
 		if (dialogMode === 'save') {
 			save();
@@ -235,7 +242,7 @@
 		}
 	}
 
-	async function copy(text, message) {
+	async function copy(text: string, message: string): Promise<void> {
 		if (!text) return;
 		if (navigator.clipboard && navigator.clipboard.writeText) {
 			try {
@@ -249,7 +256,7 @@
 		}
 	}
 
-	function save() {
+	function save(): void {
 		const name = dialogName.trim();
 		if (name === '') {
 			setDialogError('Enter a name for this setup.');
@@ -298,7 +305,7 @@
 		showStatus(updating ? 'Setup "' + name + '" updated.' : 'Setup "' + name + '" saved.');
 	}
 
-	function load() {
+	function load(): void {
 		const setup = findSelected();
 		if (!setup) return;
 		calc.sharedSetup = null;
@@ -307,19 +314,19 @@
 		showStatus('Setup "' + setup.name + '" loaded.');
 	}
 
-	function startSave() {
+	function startSave(): void {
 		openDialog('save');
 	}
 
-	function startShare() {
+	function startShare(): void {
 		openDialog('share');
 	}
 
-	function startRename() {
+	function startRename(): void {
 		openDialog('rename');
 	}
 
-	function rename() {
+	function rename(): void {
 		const setup = findSelected();
 		if (!setup) return;
 
@@ -361,11 +368,11 @@
 		showStatus('Setup renamed to "' + name + '".');
 	}
 
-	function startDelete() {
+	function startDelete(): void {
 		openDialog('delete');
 	}
 
-	function remove() {
+	function remove(): void {
 		const setup = findSelected();
 		if (!setup) return;
 
@@ -380,7 +387,7 @@
 		showStatus('Setup deleted.');
 	}
 
-	function addShared() {
+	function addShared(): void {
 		const setup = calc.sharedSetup;
 		if (!setup) return;
 
@@ -402,7 +409,7 @@
 		showStatus('Setup "' + setup.name + '" saved.');
 	}
 
-	export function reset() {
+	export function reset(): void {
 		selectedName = '';
 		dialogMode = '';
 		dialogName = '';

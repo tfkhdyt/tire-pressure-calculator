@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { CircleGauge, Menu, X } from '@lucide/svelte';
@@ -8,28 +9,28 @@
 	import { registerServiceWorker } from '#lib/pwa.js';
 	import '#lib/styles/base.css';
 
-	let { children } = $props();
+	let { children }: { children: Snippet } = $props();
 
-	let menuOpen = $state(false);
-	let menuButton;
-	let sidebar;
+	let menuOpen: boolean = $state(false);
+	let menuButton: HTMLButtonElement;
+	let sidebar: HTMLDialogElement;
 
-	function openMenu() {
+	function openMenu(): void {
 		if (!sidebar) return;
 		menuOpen = true;
 		sidebar.showModal();
 	}
 
-	function closeMenu() {
+	function closeMenu(): void {
 		sidebar?.close();
 	}
 
-	function handleSidebarClose() {
+	function handleSidebarClose(): void {
 		menuOpen = false;
 		menuButton?.focus();
 	}
 
-	function handleSidebarClick(event) {
+	function handleSidebarClick(event: MouseEvent): void {
 		if (event.target === sidebar) closeMenu();
 	}
 
