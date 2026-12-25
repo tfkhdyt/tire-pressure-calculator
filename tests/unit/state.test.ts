@@ -339,4 +339,77 @@ describe('calculator state', () => {
 		expect(calc.shareCodeError).toBe('');
 		expect(calc.missing.length).toBeGreaterThan(0);
 	});
+
+	test('switches the weight unit, converts the input, and keeps the result in kg', () => {
+		const calc = makeCalculator();
+		calc.setWeightUnit('lb');
+
+		expect(calc.weightUnit).toBe('lb');
+		expect(calc.values.totalWeight).toBe('165.35');
+		expect(window.localStorage.getItem('weightUnit')).toBe('lb');
+
+		calc.calculate();
+		expect(calc.errors).toEqual({});
+		expect(calc.output!.params.totalWeight).toBeCloseTo(75, 1);
+		expect(calc.output!.result.targetFront).toBe(33);
+		expect(calc.output!.result.targetRear).toBe(36);
+
+		calc.setWeightUnit('kg');
+		expect(calc.values.totalWeight).toBe('75');
+	});
+
+	test('pound validation uses the pound display range', () => {
+		const calc = makeCalculator();
+		calc.setWeightUnit('lb');
+		calc.values.totalWeight = '77';
+		calc.calculate();
+
+		expect(calc.errors.totalWeight).toBe('Total weight must be between 78 and 352.');
+		expect(calc.output).toBeNull();
+
+		calc.values.totalWeight = '165.35';
+		calc.calculate();
+		expect(calc.errors).toEqual({});
+		expect(calc.output!.result.targetFront).toBe(33);
+	});
+
+	test('a Share code stores weight in kilograms and loads it in the selected weight unit', () => {
+		const calc = new CalculatorState();
+		calc.applySetup(SHARED_SETUP);
+		calc.setWeightUnit('lb');
+
+		expect(calc.values.totalWeight).toBe('165.35');
+		const saved = calc.setupValues();
+		expect(saved.totalWeight).toBe('75');
+
+		calc.clearAll();
+		calc.applySetup({
+			name: 'Saved in kg',
+			values: saved,
+			sameTireWidth: true
+		});
+		expect(calc.values.totalWeight).toBe('165.35');
+		expect(calc.output!.result.targetFront).toBe(33);
+	});
+
+	test('the pressure unit preference is saved and read by a new state', () => {
+		const calc = makeCalculator();
+		calc.setPressureUnit('bar');
+
+		expect(calc.pressureUnit).toBe('bar');
+		expect(window.localStorage.getItem('pressureUnit')).toBe('bar');
+
+		const next = new CalculatorState();
+		expect(next.pressureUnit).toBe('bar');
+		expect(next.weightUnit).toBe('kg');
+	});
+
+	test('the weight unit preference is read by a new state', () => {
+		window.localStorage.setItem('weightUnit', 'lb');
+		window.localStorage.setItem('pressureUnit', 'kpa');
+		const calc = new CalculatorState();
+
+		expect(calc.weightUnit).toBe('lb');
+		expect(calc.pressureUnit).toBe('kpa');
+	});
 });

@@ -13,7 +13,15 @@
 		tubeTypeOptions,
 		wheelSizeOptions
 	} from '#lib/calculator/options.js';
-	import { FIELD_META, tireWidthLabel, widthDisplayRule } from '#lib/calculator/fields.js';
+	import {
+		FIELD_META,
+		tireWidthLabel,
+		totalWeightHint,
+		totalWeightLabel,
+		weightDisplayRule,
+		widthDisplayRule
+	} from '#lib/calculator/fields.js';
+	import { WEIGHT_UNIT_OPTIONS } from '#lib/units.js';
 	import type { CalculatorState } from '#lib/calculator/state.svelte.js';
 
 	let {
@@ -53,6 +61,9 @@
 	);
 	const frontDisplay = $derived(widthDisplayRule(frontKey, calc.tireWidthUnit));
 	const rearDisplay = $derived(widthDisplayRule(rearKey, calc.tireWidthUnit));
+	const weightDisplay = $derived(weightDisplayRule(calc.weightUnit));
+	const weightLabel = $derived(totalWeightLabel(calc.weightUnit));
+	const weightHint = $derived(totalWeightHint(calc.weightUnit));
 
 	async function onSubmit(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
@@ -106,21 +117,31 @@
 
 			<Field
 				id="totalWeight"
-				label={FIELD_META.totalWeight.label}
+				label={weightLabel}
 				help={FIELD_META.totalWeight.help}
 				tip={FIELD_META.totalWeight.tip}
-				hint={FIELD_META.totalWeight.hint}
+				hint={weightHint}
 				required
 				type="number"
-				min={FIELD_META.totalWeight.min}
-				max={FIELD_META.totalWeight.max}
-				step={FIELD_META.totalWeight.step}
-				placeholder={FIELD_META.totalWeight.placeholder}
+				min={weightDisplay.min}
+				max={weightDisplay.max}
+				step={weightDisplay.step}
+				placeholder={weightDisplay.placeholder}
 				inputmode={FIELD_META.totalWeight.inputmode}
 				bind:value={calc.values.totalWeight}
 				invalid={calc.isInvalid('totalWeight', true)}
 				error={calc.errors.totalWeight ?? ''}
-			/>
+			>
+				{#snippet addon()}
+					<UnitToggle
+						value={calc.weightUnit}
+						onChange={(value) => calc.setWeightUnit(value)}
+						name="weightUnit"
+						ariaLabel="Weight unit"
+						options={WEIGHT_UNIT_OPTIONS}
+					/>
+				{/snippet}
+			</Field>
 
 			<Field
 				id="rimInternalWidth"

@@ -18,13 +18,13 @@
 	<p>
 		This site is run by Taufik Hidayat. His website is <a href="https://hidayat.dev">hidayat.dev</a>.
 	</p>
-	<p>Effective date: 7 December 2026.</p>
+	<p>Effective date: 25 December 2026.</p>
 </section>
 
 <section class="card" id="on-device" aria-labelledby="on-device-heading">
 	<h2 id="on-device-heading">What stays on your device</h2>
 	<p>
-		Four things happen only in your browser. None of them sends information to the site owner or to anyone
+		Five things happen only in your browser. None of them sends information to the site owner or to anyone
 		else.
 	</p>
 
@@ -33,6 +33,15 @@
 		The calculator has a Theme selector with System, Light, and Dark. Your choice is saved in your browser
 		local storage under the key "theme". Each page reads it when it loads, so the pages keep the same look.
 		The value stays on your device. To remove it, clear site data in your browser.
+	</p>
+
+	<h3>Pressure and weight units</h3>
+	<p>
+		The calculator has a Pressure unit selector (psi, bar, and kPa) in the result panel and a Weight unit
+		control (kg and lb) beside the Total weight input. Your choices are saved in your browser local
+		storage under the keys "pressureUnit" and "weightUnit". They are display preferences only and are
+		not included in a saved setup or a Share code. They stay on your device. To remove them, clear site
+		data in your browser.
 	</p>
 
 	<h3>Saved setups</h3>
@@ -55,6 +64,13 @@
 		code.
 	</p>
 
+	<h3>PNG result card</h3>
+	<p>
+		The Download PNG button creates an image file in your browser. The image holds the calculated setup,
+		the result, and the Share code and Share link. The site does not receive or store the image. The file
+		stays on your device until you delete it.
+	</p>
+
 	<h3>Clipboard</h3>
 	<p>
 		Clicking Copy code or Copy link in the Share dialog writes text to your clipboard. This happens only
@@ -75,7 +91,8 @@
 	<p>
 		Because nothing is sent to us, there is no data on our systems to access, correct, export, or delete.
 		You can delete a saved setup in the calculator at any time. You can also clear site data in your browser
-		to remove all saved setups and the theme value, as described above.
+		to remove all saved setups, the theme value, and the pressure and weight unit values, as described
+		above.
 	</p>
 </section>
 

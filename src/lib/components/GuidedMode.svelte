@@ -4,7 +4,15 @@
 	import ChoiceGroup from './ChoiceGroup.svelte';
 	import Field from './Field.svelte';
 	import UnitToggle from './UnitToggle.svelte';
-	import { FIELD_META, tireWidthLabel, widthDisplayRule } from '#lib/calculator/fields.js';
+	import {
+		FIELD_META,
+		tireWidthLabel,
+		totalWeightHint,
+		totalWeightLabel,
+		weightDisplayRule,
+		widthDisplayRule
+	} from '#lib/calculator/fields.js';
+	import { WEIGHT_UNIT_OPTIONS } from '#lib/units.js';
 	import { GUIDED_STEPS } from '#lib/calculator/guided.js';
 	import {
 		bikeTypeOptions,
@@ -63,6 +71,14 @@
 	);
 	const frontDisplay = $derived(widthDisplayRule('tireWidthFront', calc.tireWidthUnit));
 	const rearDisplay = $derived(widthDisplayRule('tireWidthRear', calc.tireWidthUnit));
+	const weightDisplay = $derived(weightDisplayRule(calc.weightUnit));
+	const weightLabel = $derived(totalWeightLabel(calc.weightUnit));
+	const weightHint = $derived(totalWeightHint(calc.weightUnit));
+	const weightExample = $derived(
+		calc.weightUnit === 'lb'
+			? '165 lb rider + 22 lb bicycle + 4 lb water = 191 lb.'
+			: '75 kg rider + 10 kg bicycle + 2 kg water = 87 kg.'
+	);
 
 	function applyGuidedDefaults(): void {
 		if (String(calc.values.conditions ?? '').trim() === '') {
@@ -307,7 +323,9 @@
 				{/if}
 
 				<p class="guided-help">{step.help}</p>
-				<p class="guided-example"><strong>Example:</strong> {step.example}</p>
+				<p class="guided-example">
+					<strong>Example:</strong> {step.key === 'totalWeight' ? weightExample : step.example}
+				</p>
 
 				{#if step.photo}
 					<figure class="guided-photo">
@@ -345,19 +363,29 @@
 				{#if step.key === 'totalWeight'}
 					<Field
 						id="totalWeight"
-						label={FIELD_META.totalWeight.label}
-						hint={FIELD_META.totalWeight.hint}
+						label={weightLabel}
+						hint={weightHint}
 						required
 						type="number"
-						min={FIELD_META.totalWeight.min}
-						max={FIELD_META.totalWeight.max}
-						step={FIELD_META.totalWeight.step}
-						placeholder={FIELD_META.totalWeight.placeholder}
+						min={weightDisplay.min}
+						max={weightDisplay.max}
+						step={weightDisplay.step}
+						placeholder={weightDisplay.placeholder}
 						inputmode={FIELD_META.totalWeight.inputmode}
 						bind:value={calc.values.totalWeight}
 						invalid={Boolean(errors.totalWeight)}
 						error={errors.totalWeight ?? ''}
-					/>
+					>
+						{#snippet addon()}
+							<UnitToggle
+								value={calc.weightUnit}
+								onChange={(value) => calc.setWeightUnit(value)}
+								name="weightUnit"
+								ariaLabel="Weight unit"
+								options={WEIGHT_UNIT_OPTIONS}
+							/>
+						{/snippet}
+					</Field>
 				{:else if step.key === 'bikeType'}
 					<ChoiceGroup
 						id="bikeType"

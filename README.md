@@ -34,13 +34,13 @@ The root page at `/` is a full-width hero landing page. It introduces the calcul
 
 In **Guided mode**, use Back, Next, and Exit on each step. Next is disabled until the required inputs on the current step have a value. Next checks only the current step. **Start over** clears all inputs, restores the Mixed and Balanced defaults, and returns to step 1. The **Conditions** step starts at Mixed and the **Priority** step starts at Balanced. The **Rim internal width** step is optional and has a Skip action. After the last step, **Calculate** shows the same results panel with **Change answers** and **Exit to standard form**. The standard form has a **Use Guided mode** button at the top.
 
-In the standard form, press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a Share link with a saved setup shows the estimate at once. Use **Share** in the Saved setups card to send a setup to another rider. A theme choice and saved setups are stored in local storage.
+In the standard form, press **Calculate** after you change a field. The page does not recalculate while you type. Loading a saved setup also recalculates. Opening a Share link with a saved setup shows the estimate at once. Use **Share** in the Saved setups card to send a setup to another rider. The theme choice, the pressure unit, the weight unit, and saved setups are stored in local storage.
 
 ## Inputs and outputs
 
 Required inputs:
 
-- **Total weight**: rider, bicycle, water, and bags, in kg.
+- **Total weight**: rider, bicycle, water, and bags, in kilograms (kg) or pounds (lb).
 - **Bicycle type**: frame and handlebar shape. It sets the load split.
 - **Wheel size**: bead seat diameter in mm.
 - **Tire width**: choose **Nominal width** to use the number on the tire sidewall, or **Measured width** to use the widest point of the mounted casing. Only the selected input is shown and used. Enter the front and rear width in mm or inches. The rear width can differ from the front.
@@ -53,16 +53,21 @@ Optional inputs:
 
 - **Rim internal width**: distance between the rim walls in mm, from 13 to 35 mm. Leave it blank to estimate it from nominal tire width. It does not change the result when **Measured width** is selected.
 
-Display choice:
+Display choices:
 
 - **Theme**: system, light, or dark. This does not affect the estimate. On the calculator page the control sits in the header on wide screens. On narrow screens it sits in the footer.
+- **Pressure unit**: psi, bar, or kPa. It changes the display only. The estimate works in psi internally. The default is psi. The control sits in the result panel.
+- **Weight unit**: kilograms (kg) or pounds (lb). It changes the **Total weight** input and the **Wheel load** display. The estimate works in kilograms internally. The default is kg. The control sits beside the **Total weight** input.
+- Both unit choices are stored in local storage under the keys "pressureUnit" and "weightUnit". They are not part of a saved setup or a Share code.
 
 For each wheel the page shows:
 
-- **Recommended pressure**: the pressure to start from, in psi with the same value in bar below it.
-- **Range**: the band around that pressure. It is 5 percent of the target, with a minimum of 1 psi. Its lower end never falls below the minimum safe pressure. A hookless rim caps the high end at 72 psi.
-- **Minimum safe pressure**: the lowest pressure the estimate allows. It uses the base pressure only, with 0.90 for tubeless systems and 1.00 for tube systems. Priority, surface, and conditions do not change it.
-- **Wheel load** and **Effective tire width**, shown below the estimate.
+- **Recommended pressure**: the pressure to start from, in the selected pressure unit, with a second unit below it. The second unit is bar when the main unit is psi, and psi when the main unit is bar or kPa.
+- **Range**: the band around that pressure. It is 5 percent of the target, with a minimum of 1 psi. Its lower end never falls below the minimum safe pressure. A hookless rim caps the high end at 72 psi. It shows in the selected pressure unit.
+- **Minimum safe pressure**: the lowest pressure the estimate allows. It uses the base pressure only, with 0.90 for tubeless systems and 1.00 for tube systems. Priority, surface, and conditions do not change it. It shows in the selected pressure unit.
+- **Wheel load** and **Effective tire width**, shown below the estimate. **Wheel load** shows in the selected weight unit.
+- **Show calculation**: a closed disclosure below the estimate. It shows the priority, surface, conditions, tube system, and minimum safe pressure multipliers; the load split; the effective tire width; the base pressure; the pressure after the shared multipliers; the pressure after the tube system; the **Minimum safe pressure**; the **Maximum safe pressure**; the rounded **Recommended pressure**; and the **Range** for each wheel.
+- **Download PNG**: a button below the calculation details and above the notices. It draws a result card on a canvas in your browser. The card holds the setup inputs, the front and rear **Recommended pressure**, **Range**, **Minimum safe pressure**, **Wheel load**, **Effective tire width**, and a **Share code** and **Share link** for the calculated setup. It downloads as `tire-pressure-front-<front>-rear-<rear>.png`. The Share code matches the last calculation, even if the form has unsaved edits after **Calculate**. It uses no server and no external library.
 
 See the [methodology page](https://tire-pressure.hidayat.dev/methodology) for every option, input range, and multiplier.
 
@@ -88,11 +93,11 @@ The local images in `static/guided/` show each option on the Bicycle type, Tube 
 
 The Saved setups card sits below the results card in the right column. It starts collapsed; select the Saved setups heading to expand or collapse it. The card saves a named set of the inputs above, including the tire width input choice, the tire width unit, and the checkbox that makes the rear tire width match the front. It does not store the calculated result or the theme. Choose Save to open a dialog and enter the setup name. To fill the form and recompute the result, select a saved setup and choose Load.
 
-Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups.
+Saved setups are stored in this browser's local storage under the key "presets". The key keeps its old name so data from earlier versions still loads. The entries are sorted by name. The save dialog starts with the name of the selected setup. Save replaces that setup. Clear the name or type another name to create a new setup. A name that belongs to a different setup is rejected. Choose Rename to open the same dialog with the current name of the selected setup. Delete opens a confirmation dialog. There is no limit on the number of saved setups. A saved setup always stores **Total weight** in kilograms, even when the form shows pounds.
 
 Choose Share to open a dialog with a Share code and a Share link. The code holds the setup name and inputs. The link puts the code in the page address. Send either one to another rider. The code does not expire and does not change when the setup changes; an edit makes a new code.
 
-Share codes use version 3. A version 3 code holds the tire width input choice and the unit, with one tire width per wheel in millimetres. The decoder still reads version 1 and version 2 codes. A version 2 code uses millimetres, and it uses Measured width when it has a measured width or Nominal width when it does not. A version 1 code uses Mixed for Conditions and leaves measured widths blank. Old TPU tube values become the single TPU tube option. A removed protection priority becomes Balanced, and the page shows a notice. Saved setups with an old TPU tube or protection priority get the same mapping when they load.
+Share codes use version 3. A version 3 code holds the tire width input choice and the unit, with one tire width per wheel in millimetres. It stores **Total weight** in kilograms. The pressure unit and the weight unit are display preferences and are not in the code. The decoder still reads version 1 and version 2 codes. A version 2 code uses millimetres, and it uses Measured width when it has a measured width or Nominal width when it does not. A version 1 code uses Mixed for Conditions and leaves measured widths blank. Old TPU tube values become the single TPU tube option. A removed protection priority becomes Balanced, and the page shows a notice. Saved setups with an old TPU tube or protection priority get the same mapping when they load.
 
 To open a setup from a code, open the Saved setups card and paste the code or the full link into **Load from Share code**, then choose **Load code**. The form fills, and a notice with an **Add to saved setups** button appears. Add saves the setup if the name is free. If the name is taken, the Add action opens the save dialog with the conflict message. Saving or loading a saved setup does not change the page address.
 
@@ -152,7 +157,7 @@ The full arithmetic, all factor tables, and the limits of the model are on the [
 
 ## Privacy
 
-All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The Guided mode photos are local files. The photo credit links open Wikimedia Commons only when you select them. The page writes to local storage for the theme choice and for saved setups, and uses the clipboard only when you click a copy button. Share links carry a Share code. The code holds the setup name and inputs and leaves out the theme.
+All arithmetic runs in your browser. There is no account, no server submission, no cookies, no analytics, no trackers, and no third party scripts. The Guided mode photos are local files. The photo credit links open Wikimedia Commons only when you select them. The page writes to local storage for the theme choice, the pressure unit, the weight unit, and saved setups, and uses the clipboard only when you click a copy button. Share links carry a Share code. The code holds the setup name and inputs and leaves out the theme and both display units.
 
 The site is fully prerendered at build time. Cloudflare serves static files only.
 
@@ -166,7 +171,7 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 - `src/routes/+layout.svelte` holds the shared header, footer navigation, theme control, and service worker registration.
 - `src/lib/components/` holds the landing page start screen, Guided mode, the calculator form, the results panel, the saved setups card, the shared field, and the theme control.
 - `src/lib/calculator/` holds the arithmetic, the field metadata, the shared choice options, the Guided mode steps, and the form state.
-- `src/lib/saved-setups.ts`, `src/lib/share-code.ts`, `src/lib/theme.svelte.ts`, `src/lib/tooltip.svelte.ts`, and `src/lib/pwa.ts` hold the browser-side helpers.
+- `src/lib/units.ts`, `src/lib/result-card.ts`, `src/lib/saved-setups.ts`, `src/lib/share-code.ts`, `src/lib/theme.svelte.ts`, `src/lib/tooltip.svelte.ts`, and `src/lib/pwa.ts` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
 - `static/` holds the manifest, the favicon, the icons, the Guided mode photos in `static/guided/`, and the local font files in `static/fonts/`. The fonts are Inter for text and JetBrains Mono for code, both from Google Fonts (SIL Open Font License 1.1) and served from this site, so the pages stay offline-capable and make no third-party requests.

@@ -22,9 +22,21 @@ import {
 	parseTireWidthToMm,
 	requiredFieldsFor,
 	sanitizeValue,
+	weightDisplayRule,
 	widthDisplayRule
 } from '#lib/calculator/fields.js';
 import type { FieldLabel, TireWidthMode, TireWidthUnit } from '#lib/calculator/fields.js';
+import {
+	formatWeightFromKg,
+	normalizePressureUnit,
+	normalizeWeightUnit,
+	parseWeightToKg,
+	readPressureUnit,
+	readWeightUnit,
+	savePressureUnit,
+	saveWeightUnit
+} from '#lib/units.js';
+import type { PressureUnit, WeightUnit } from '#lib/units.js';
 import { decodeShareCode, encodeShareCode } from '#lib/share-code.js';
 import type { SavedSetup, SetupInput } from '#lib/saved-setups.js';
 
@@ -49,6 +61,8 @@ export class CalculatorState {
 	sameTireWidth: boolean = $state(true);
 	tireWidthMode: TireWidthMode = $state('nominal');
 	tireWidthUnit: TireWidthUnit = $state('mm');
+	weightUnit: WeightUnit = $state('kg');
+	pressureUnit: PressureUnit = $state('psi');
 	errors: Record<string, string> = $state({});
 	touched: Record<string, boolean> = $state({});
 	missing: FieldLabel[] = $state([]);
@@ -59,6 +73,11 @@ export class CalculatorState {
 	shareCodeError: string = $state('');
 	migrationNotice: string = $state('');
 
+	constructor() {
+		this.weightUnit = readWeightUnit();
+		this.pressureUnit = readPressureUnit();
+	}
+
 	isActiveWidthField(key: string): boolean {
 		const frontKey = this.tireWidthMode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
 		const rearKey = this.tireWidthMode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
@@ -68,7 +87,12 @@ export class CalculatorState {
 	}
 
 	get requiredFields(): FieldLabel[] {
-		return requiredFieldsFor(this.tireWidthMode, this.tireWidthUnit, this.sameTireWidth);
+		return requiredFieldsFor(
+			this.tireWidthMode,
+			this.tireWidthUnit,
+			this.sameTireWidth,
+			this.weightUnit
+		);
 	}
 
 	/** Clear validation messages for the tire width inputs. */
@@ -120,6 +144,48 @@ export class CalculatorState {
 	}
 
 	/**
+	 * Switch the weight unit and convert the current Total weight value.
+	 */
+	setWeightUnit(unit: string): void {
+		const nextUnit = normalizeWeightUnit(unit);
+		if (nextUnit === this.weightUnit) return;
+
+		const raw = String(this.values.totalWeight ?? '').trim();
+		if (raw !== '') {
+			const kg = parseWeightToKg(raw, this.weightUnit);
+			if (kg !== null && Number.isFinite(kg)) {
+				this.values.totalWeight = formatWeightFromKg(kg, nextUnit);
+			}
+		}
+
+		this.weightUnit = nextUnit;
+		saveWeightUnit(nextUnit);
+		if (this.errors.totalWeight) {
+			const nextErrors = { ...this.errors };
+			delete nextErrors.totalWeight;
+			this.errors = nextErrors;
+		}
+		if (this.touched.totalWeight) {
+			const nextTouched = { ...this.touched };
+			delete nextTouched.totalWeight;
+			this.touched = nextTouched;
+		}
+		this.missing = [];
+		this.sharedSetup = null;
+		this.migrationNotice = '';
+	}
+
+	/**
+	 * Switch the pressure display unit.
+	 */
+	setPressureUnit(unit: string): void {
+		const nextUnit = normalizePressureUnit(unit);
+		if (nextUnit === this.pressureUnit) return;
+		this.pressureUnit = nextUnit;
+		savePressureUnit(nextUnit);
+	}
+
+	/**
 	 * Validate the numeric fields.
 	 */
 	validateNumbers(keys: string[] = Object.keys(NUMBER_RULES)): ValidationResult {
@@ -140,14 +206,25 @@ export class CalculatorState {
 
 			const rule = NUMBER_RULES[key];
 			const isWidth = isTireWidthKey(key);
-			const parsed = isWidth
-				? (parseTireWidthToMm(raw, this.tireWidthUnit) ?? NaN)
-				: parseFloat(raw);
+			const isWeight = key === 'totalWeight';
+			const parsed = isWeight
+				? (parseWeightToKg(raw, this.weightUnit) ?? NaN)
+				: isWidth
+					? (parseTireWidthToMm(raw, this.tireWidthUnit) ?? NaN)
+					: parseFloat(raw);
 
 			if (isWidth) {
 				if (!Number.isFinite(parsed) || parsed < rule.min || parsed > rule.max) {
 					numbers[key] = null;
 					const display = widthDisplayRule(key, this.tireWidthUnit);
+					errors[key] =
+						rule.label + ' must be between ' + display.min + ' and ' + display.max + '.';
+					continue;
+				}
+			} else if (isWeight) {
+				if (!Number.isFinite(parsed) || parsed < rule.min || parsed > rule.max) {
+					numbers[key] = null;
+					const display = weightDisplayRule(this.weightUnit);
 					errors[key] =
 						rule.label + ' must be between ' + display.min + ' and ' + display.max + '.';
 					continue;
@@ -369,6 +446,11 @@ export class CalculatorState {
 			if (key === 'conditions' && raw.trim() === '') {
 				raw = 'mixed';
 			}
+			if (key === 'totalWeight') {
+				const kg = parseWeightToKg(raw, 'kg');
+				raw =
+					kg === null || !Number.isFinite(kg) ? '' : formatWeightFromKg(kg, this.weightUnit);
+			}
 			this.values[key] = sanitizeValue(key, raw);
 		}
 		this.sameTireWidth = setup.sameTireWidth === true;
@@ -420,7 +502,14 @@ export class CalculatorState {
 	setupValues(): Record<string, string> {
 		const values: Record<string, string> = {};
 		for (const key of ALL_KEYS) {
-			values[key] = String(this.values[key] ?? '').trim();
+			let raw = String(this.values[key] ?? '').trim();
+			if (key === 'totalWeight' && raw !== '') {
+				const kg = parseWeightToKg(raw, this.weightUnit);
+				if (kg !== null && Number.isFinite(kg)) {
+					raw = formatWeightFromKg(kg, 'kg');
+				}
+			}
+			values[key] = raw;
 		}
 		return values;
 	}

@@ -86,7 +86,9 @@
 	<ul>
 		<li>
 			<span class="term">You can audit the number.</span> The formula, the calibration point, and every
-			multiplier are written below. You can repeat the arithmetic yourself before you trust the result.
+			multiplier are written below. The result panel also has a closed Show calculation disclosure with
+			the load split, effective width, base pressure, each factor, the floor, the cap, and the rounded
+			values for each wheel. You can repeat the arithmetic yourself before you trust the result.
 		</li>
 		<li>
 			<span class="term">You get bounds, not a bare number.</span> Each wheel gets a recommended
@@ -110,6 +112,11 @@
 			<span class="term">Nothing stands between you and the number.</span> This is one progressive web
 			app. It installs to your device and works offline. No account or product catalog is needed. A
 			<a href="#share">Share code</a> carries every input, so one link reproduces the exact result.
+		</li>
+		<li>
+			<span class="term">You can save the result card.</span> The Download PNG button in the result panel
+			draws the setup, the front and rear results, and the Share code or Share link on your device. The
+			image is saved as a PNG file.
 		</li>
 	</ul>
 
@@ -140,10 +147,22 @@
 
 	<h3>Total weight</h3>
 	<p>
-		This is rider, bicycle, water, and bags. It is given in kg from 35 to 160. More weight raises both
-		pressures. Load enters the base formula with an exponent of 0.80. Going from 75 kg to 85 kg raises the
-		front from 33 to 36 psi and the rear from 36 to 40 psi. A heavier system needs more internal pressure
-		to keep the tire from deforming too far.
+		This is rider, bicycle, water, and bags. The model uses kilograms from 35 to 160. The form can show
+		kilograms (kg) or pounds (lb). The pound range is 78 to 352 lb, which stays inside the kilogram
+		range. More weight raises both pressures. Load enters the base formula with an exponent of 0.80.
+		Going from 75 kg to 85 kg raises the front from 33 to 36 psi and the rear from 36 to 40 psi. A
+		heavier system needs more internal pressure to keep the tire from deforming too far.
+	</p>
+
+	<h3>Pressure unit and weight unit</h3>
+	<p>
+		<strong>Pressure unit</strong> changes the display of the <strong>Recommended pressure</strong>,
+		<strong>Range</strong>, and <strong>Minimum safe pressure</strong> between psi, bar, and kPa. The
+		<strong>Recommended pressure</strong> shows a second unit below it: bar when the main unit is psi,
+		and psi when the main unit is bar or kPa. <strong>Weight unit</strong> changes the display of the
+		<strong>Total weight</strong> input and the <strong>Wheel load</strong> between kg and lb. Both
+		settings are display preferences. The estimate still works in psi and kilograms. The settings do
+		not change the result and are not stored in a <strong>Share code</strong>.
 	</p>
 
 	<h3>Bicycle type</h3>
@@ -397,8 +416,8 @@ target   = pre tube x tube factor</code></pre>
 minimum safe pressure = round(base x floor factor)
 target                = max(minimum safe pressure, round(target))</code></pre>
 	<p>
-		At the baseline the base values are 33.64 psi front and 37.04 psi rear. The floors are 30 psi and 33
-		psi. The pre tube values are 35.99 psi front and 39.63 psi rear. Both targets stay above their floors.
+		At the baseline the base values are 33.64 psi front and 37.03 psi rear. The floors are 30 psi and 33
+		psi. The pre tube values are 35.99 psi front and 39.62 psi rear. Both targets stay above their floors.
 	</p>
 
 	<h3>Step 6: Set the range</h3>
@@ -424,8 +443,10 @@ high = target + band</code></pre>
 
 	<h3>Step 8: Round and display</h3>
 	<p>
-		Targets and floors are whole psi. The result also shows the same pressure in bar, using 0.0689476
-		bar per psi. The bar value changes only the display.
+		Targets and floors are whole psi. The result shows the selected <strong>Pressure unit</strong>. It
+		uses 0.0689476 bar per psi and 6.894757 kPa per psi. When the selected unit is not psi, the
+		secondary value shows psi. The unit changes only the display. Weight shows in kilograms or pounds,
+		using 2.2046226218 pounds per kilogram.
 	</p>
 </section>
 
@@ -445,9 +466,9 @@ high = target + band</code></pre>
 			<tbody>
 				<tr><th scope="row">Load after the split</th><td>35.25 kg</td><td>39.75 kg</td></tr>
 				<tr><th scope="row">Effective width</th><td>40.8 mm</td><td>40.8 mm</td></tr>
-				<tr><th scope="row">Base pressure</th><td>33.64 psi</td><td>37.04 psi</td></tr>
-				<tr><th scope="row">After priority, surface, and conditions, factor 1.07</th><td>35.99 psi</td><td>39.63 psi</td></tr>
-				<tr><th scope="row">After tubeless factor 0.91</th><td>32.75 psi</td><td>36.07 psi</td></tr>
+				<tr><th scope="row">Base pressure</th><td>33.64 psi</td><td>37.03 psi</td></tr>
+				<tr><th scope="row">After priority, surface, and conditions, factor 1.07</th><td>35.99 psi</td><td>39.62 psi</td></tr>
+				<tr><th scope="row">After tubeless factor 0.91</th><td>32.75 psi</td><td>36.06 psi</td></tr>
 				<tr><th scope="row">Minimum safe pressure</th><td>30 psi</td><td>33 psi</td></tr>
 				<tr><th scope="row">Rounded target</th><td>33 psi</td><td>36 psi</td></tr>
 				<tr><th scope="row">Range</th><td>31 to 35 psi</td><td>34 to 38 psi</td></tr>
@@ -637,8 +658,9 @@ high = target + band</code></pre>
 
 	<h3>What the code does not hold</h3>
 	<p>
-		The code does not hold the Recommended pressure, the Range, the Minimum safe pressure, or the Theme.
-		The receiver recomputes the estimate from the inputs. The theme stays on each device.
+		The code does not hold the Recommended pressure, the Range, the Minimum safe pressure, the Theme,
+		the Pressure unit, or the Weight unit. The receiver recomputes the estimate from the inputs. The
+		theme and both display units stay on each device.
 	</p>
 
 	<h3>Limits of a Share code</h3>

@@ -349,6 +349,20 @@ describe('Guided mode', () => {
 		expect(screen.getByText('Step 6 of 9')).toBeInTheDocument();
 	});
 
+	test('Guided mode switches the weight unit to pounds', async () => {
+		const user = userEvent.setup();
+		await enterGuided(user);
+
+		await user.click(screen.getByRole('radio', { name: 'Pounds' }));
+
+		expect(screen.getByLabelText(/Total weight \(lb\)/)).toBeInTheDocument();
+		expect(screen.getByText(/165 lb rider/)).toBeInTheDocument();
+
+		await user.type(screen.getByLabelText(/Total weight \(lb\)/), '165.35');
+		await user.click(screen.getByRole('button', { name: /^Next$/ }));
+		await screen.findByRole('heading', { name: /What kind of bicycle/ });
+	});
+
 	test('a Share link opens the standard form directly', async () => {
 		const code = encodeShareCode({
 			name: 'Worked example',

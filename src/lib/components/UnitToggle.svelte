@@ -1,33 +1,39 @@
 <script lang="ts">
+	import type { UnitOption } from '#lib/units.js';
+
+	const TIRE_WIDTH_OPTIONS: UnitOption[] = [
+		{ value: 'mm', short: 'mm', label: 'Millimetres' },
+		{ value: 'in', short: 'in', label: 'Inches' }
+	];
+
 	let {
 		value = 'mm',
-		onChange = undefined
-	}: { value?: string; onChange?: (value: string) => void } = $props();
+		onChange = undefined,
+		name = 'tireWidthUnit',
+		ariaLabel = 'Tire width unit',
+		options = TIRE_WIDTH_OPTIONS
+	}: {
+		value?: string;
+		onChange?: (value: string) => void;
+		name?: string;
+		ariaLabel?: string;
+		options?: UnitOption[];
+	} = $props();
 </script>
 
-<div class="unit-toggle" role="radiogroup" aria-label="Tire width unit">
-	<label class="unit-option" class:selected={value === 'mm'}>
-		<input
-			type="radio"
-			class="visually-hidden"
-			name="tireWidthUnit"
-			value="mm"
-			checked={value === 'mm'}
-			onchange={() => onChange?.('mm')}
-		/>
-		<span aria-hidden="true">mm</span>
-		<span class="visually-hidden">Millimetres</span>
-	</label>
-	<label class="unit-option" class:selected={value === 'in'}>
-		<input
-			type="radio"
-			class="visually-hidden"
-			name="tireWidthUnit"
-			value="in"
-			checked={value === 'in'}
-			onchange={() => onChange?.('in')}
-		/>
-		<span aria-hidden="true">in</span>
-		<span class="visually-hidden">Inches</span>
-	</label>
+<div class="unit-toggle" role="radiogroup" aria-label={ariaLabel}>
+	{#each options as option (option.value)}
+		<label class="unit-option" class:selected={value === option.value}>
+			<input
+				type="radio"
+				class="visually-hidden"
+				{name}
+				value={option.value}
+				checked={value === option.value}
+				onchange={() => onChange?.(option.value)}
+			/>
+			<span aria-hidden="true">{option.short}</span>
+			<span class="visually-hidden">{option.label}</span>
+		</label>
+	{/each}
 </div>

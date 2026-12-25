@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { encodeShareCode } from '#lib/share-code.js';
@@ -235,5 +235,163 @@ describe('calculator page', () => {
 			'aria-invalid',
 			'true'
 		);
+	});
+
+	test('switches the pressure display unit to bar and kPa', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		const select = screen.getByLabelText('Pressure unit');
+		await user.selectOptions(select, 'bar');
+
+		expect(screen.getByText('2.28 bar')).toBeInTheDocument();
+		expect(screen.getByText('(33 psi)')).toBeInTheDocument();
+		expect(screen.queryByText('33 psi')).not.toBeInTheDocument();
+		expect(screen.getByText(/Range: 2.14 to 2.41 bar/)).toBeInTheDocument();
+		expect(screen.getByText(/Minimum safe pressure: 2.07 bar/)).toBeInTheDocument();
+		expect(window.localStorage.getItem('pressureUnit')).toBe('bar');
+
+		await user.selectOptions(select, 'kpa');
+
+		expect(screen.getByText('228 kPa')).toBeInTheDocument();
+		expect(screen.getByText('248 kPa')).toBeInTheDocument();
+		expect(screen.getByText(/Range: 214 to 241 kPa/)).toBeInTheDocument();
+		expect(screen.getByText(/Minimum safe pressure: 207 kPa/)).toBeInTheDocument();
+		expect(window.localStorage.getItem('pressureUnit')).toBe('kpa');
+	});
+
+	test('the Show calculation disclosure shows the steps for both wheels', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		const details = document.getElementById('calculationDetails') as HTMLDetailsElement;
+		expect(details).not.toBeNull();
+		expect(details.tagName).toBe('DETAILS');
+		expect(details.open).toBe(false);
+
+		await user.click(within(details).getByText('Show calculation'));
+		expect(details.open).toBe(true);
+
+		expect(
+			within(details).getByText('Each multiplier below changes the base pressure:')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Priority: Balanced, multiplier 1.07')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Surface: Worn pavement, multiplier 1.00')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Conditions: Dry, multiplier 1.00')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Tube system: Tubeless (hooked rim), multiplier 0.91')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Minimum safe pressure multiplier: 0.90')
+		).toBeInTheDocument();
+		expect(
+			within(details).getByText('Load split (front 47% / rear 53%)')
+		).toBeInTheDocument();
+		expect(within(details).getByText('33.64 psi')).toBeInTheDocument();
+		expect(within(details).getByText('37.03 psi')).toBeInTheDocument();
+		expect(within(details).getByText('35.99 psi')).toBeInTheDocument();
+		expect(within(details).getByText('39.62 psi')).toBeInTheDocument();
+		expect(within(details).getByText('32.75 psi')).toBeInTheDocument();
+		expect(within(details).getByText('36.06 psi')).toBeInTheDocument();
+		expect(within(details).getByText('No cap')).toBeInTheDocument();
+
+		await user.selectOptions(screen.getByLabelText('Pressure unit'), 'bar');
+
+		expect(within(details).getByText('2.32 bar')).toBeInTheDocument();
+		expect(within(details).getByText('2.55 bar')).toBeInTheDocument();
+	});
+
+	test('the Download PNG button sits below the result values and above the notices', async () => {
+		const user = userEvent.setup();
+		render(Page);
+
+		expect(screen.queryByRole('button', { name: /Download PNG/ })).not.toBeInTheDocument();
+
+		await fillBaseline(user);
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		const details = document.getElementById('calculationDetails')!;
+		const button = screen.getByRole('button', { name: /Download PNG/ });
+		const alerts = document.getElementById('alertsArea')!;
+
+		expect(details.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(button.compareDocumentPosition(alerts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	test('the Download PNG button shows an error when the browser cannot create the PNG', async () => {
+		const user = userEvent.setup();
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+		render(Page);
+		await fillBaseline(user);
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		await user.click(screen.getByRole('button', { name: /Download PNG/ }));
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(
+			'The PNG could not be created in this browser.'
+		);
+	});
+
+	test('switches the weight unit to pounds and keeps the result', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		await user.click(screen.getByRole('radio', { name: 'Pounds' }));
+
+		expect(screen.getByLabelText(/Total weight \(lb\)/)).toHaveValue(165.35);
+		expect(window.localStorage.getItem('weightUnit')).toBe('lb');
+		expect(screen.getByText('Front 77.8 lb / Rear 87.7 lb')).toBeInTheDocument();
+
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		expect(await screen.findByText('33 psi')).toBeInTheDocument();
+		expect(screen.getByText('36 psi')).toBeInTheDocument();
+	});
+
+	test('saves weight in kilograms while the form shows pounds', async () => {
+		const user = userEvent.setup();
+		render(Page);
+		await fillBaseline(user);
+		await user.click(screen.getByRole('radio', { name: 'Pounds' }));
+		await user.click(screen.getByRole('button', { name: /Calculate/ }));
+		await screen.findByText('33 psi');
+
+		await user.click(screen.getByRole('button', { name: /^Save$/ }));
+		const saveDialog = await screen.findByRole('dialog');
+		await user.type(within(saveDialog).getByLabelText('Setup name'), 'Pound setup');
+		await user.click(within(saveDialog).getByRole('button', { name: /^Save$/ }));
+		await screen.findByText('Setup "Pound setup" saved.');
+
+		const stored = JSON.parse(window.localStorage.getItem('presets')!);
+		expect(stored.setups[0].values.totalWeight).toBe('75');
+	});
+
+	test('reads the saved pressure and weight units when the page opens', async () => {
+		window.localStorage.setItem('pressureUnit', 'bar');
+		window.localStorage.setItem('weightUnit', 'lb');
+		const code = encodeShareCode(BASELINE_SETUP);
+		window.history.replaceState({}, '', '/calculator?s=' + code);
+
+		render(Page);
+
+		expect(await screen.findByText('2.28 bar')).toBeInTheDocument();
+		expect(screen.getByLabelText(/Total weight \(lb\)/)).toHaveValue(165.35);
+		expect(screen.getByText('Front 77.8 lb / Rear 87.7 lb')).toBeInTheDocument();
 	});
 });

@@ -1,3 +1,12 @@
+import {
+	PSI_TO_BAR,
+	PSI_TO_KPA,
+	convertPressure,
+	kgToWeight,
+	secondaryPressureUnit
+} from '#lib/units.js';
+import type { PressureUnit, WeightUnit } from '#lib/units.js';
+
 export type BikeType = 'gravel' | 'road_aero' | 'hybrid' | 'folding';
 export type Priority = 'comfort' | 'balanced' | 'efficiency';
 export type Surface = 'cracked_asphalt' | 'smooth_asphalt' | 'deep_holes' | 'rough_gravel';
@@ -32,6 +41,23 @@ export interface CalculatorInput {
 	priority: Priority;
 }
 
+export interface CalculationDetails {
+	frontShare: number;
+	rearShare: number;
+	baseFront: number;
+	baseRear: number;
+	priorityFactor: number;
+	surfaceFactor: number;
+	conditionFactor: number;
+	sharedFactor: number;
+	preTubeFront: number;
+	preTubeRear: number;
+	tubeFactor: number;
+	postTubeFront: number;
+	postTubeRear: number;
+	floorFactor: number;
+}
+
 export interface CalculatorResult {
 	targetFront: number;
 	targetRear: number;
@@ -48,6 +74,7 @@ export interface CalculatorResult {
 	frontLoad: string;
 	rearLoad: string;
 	hooklessCapped: boolean;
+	details: CalculationDetails;
 }
 
 export const BIKE_FRONT_SPLIT: Record<BikeType, number> = {
@@ -157,22 +184,24 @@ export function calculate(p: CalculatorInput): CalculatorResult {
 		Math.pow(refWidth / widthRear, 1.58) *
 		Math.pow(refDiameter / p.wheelSize, 0.22);
 
-	const sharedFactor =
-		PRIORITY_FACTOR[p.priority] *
-		SURFACE_FACTOR[p.surface] *
-		CONDITION_FACTOR[p.conditions];
+	const priorityFactor = PRIORITY_FACTOR[p.priority];
+	const surfaceFactor = SURFACE_FACTOR[p.surface];
+	const conditionFactor = CONDITION_FACTOR[p.conditions];
+	const sharedFactor = priorityFactor * surfaceFactor * conditionFactor;
 
 	const preTubeFront = baseFront * sharedFactor;
 	const preTubeRear = baseRear * sharedFactor;
 
 	const tubeMult = TUBE_FACTOR[p.tubeType];
+	const postTubeFront = preTubeFront * tubeMult;
+	const postTubeRear = preTubeRear * tubeMult;
 	const isTubeless = p.tubeType === 'tubeless_hooked' || p.tubeType === 'tubeless_hookless';
 	const floorMult = isTubeless ? FLOOR_FACTOR.tubeless : FLOOR_FACTOR.tubed;
 	const floorFrontValue = Math.round(baseFront * floorMult);
 	const floorRearValue = Math.round(baseRear * floorMult);
 
-	let targetFront = Math.max(floorFrontValue, Math.round(preTubeFront * tubeMult));
-	let targetRear = Math.max(floorRearValue, Math.round(preTubeRear * tubeMult));
+	let targetFront = Math.max(floorFrontValue, Math.round(postTubeFront));
+	let targetRear = Math.max(floorRearValue, Math.round(postTubeRear));
 
 	let hooklessCapped = false;
 	if (p.tubeType === 'tubeless_hookless') {
@@ -206,27 +235,96 @@ export function calculate(p: CalculatorInput): CalculatorResult {
 		widthSourceRear,
 		frontLoad: frontLoadEff.toFixed(1),
 		rearLoad: rearLoadEff.toFixed(1),
-		hooklessCapped
+		hooklessCapped,
+		details: {
+			frontShare: effFrontShare,
+			rearShare: effRearShare,
+			baseFront,
+			baseRear,
+			priorityFactor,
+			surfaceFactor,
+			conditionFactor,
+			sharedFactor,
+			preTubeFront,
+			preTubeRear,
+			tubeFactor: tubeMult,
+			postTubeFront,
+			postTubeRear,
+			floorFactor: floorMult
+		}
 	};
 }
 
 /**
- * Format a pressure in psi.
+ * Format a pressure in the selected display unit.
  */
-export function formatPressure(psi: number): string {
+export function formatPressure(psi: number, unit: PressureUnit = 'psi'): string {
+	if (unit === 'bar') return convertPressure(psi, 'bar').toFixed(2) + ' bar';
+	if (unit === 'kpa') return Math.round(convertPressure(psi, 'kpa')) + ' kPa';
 	return Math.round(psi) + ' psi';
 }
 
 /**
- * Format the secondary bar label shown below the main value.
+ * Format the secondary label shown below the main value: bar for psi, otherwise psi.
  */
-export function formatSecondaryPressure(psi: number): string {
-	return (psi * 0.0689476).toFixed(2) + ' bar';
+export function formatSecondaryPressure(psi: number, unit: PressureUnit = 'psi'): string {
+	return formatPressure(psi, secondaryPressureUnit(unit));
 }
 
 /**
- * Format a pressure range in psi.
+ * Format a pressure range in the selected display unit.
  */
-export function formatRange(lowPsi: number, highPsi: number): string {
+export function formatRange(
+	lowPsi: number,
+	highPsi: number,
+	unit: PressureUnit = 'psi'
+): string {
+	if (unit === 'bar') {
+		return (
+			convertPressure(lowPsi, 'bar').toFixed(2) +
+			' to ' +
+			convertPressure(highPsi, 'bar').toFixed(2) +
+			' bar'
+		);
+	}
+	if (unit === 'kpa') {
+		return (
+			Math.round(convertPressure(lowPsi, 'kpa')) +
+			' to ' +
+			Math.round(convertPressure(highPsi, 'kpa')) +
+			' kPa'
+		);
+	}
 	return Math.round(lowPsi) + ' to ' + Math.round(highPsi) + ' psi';
+}
+
+/**
+ * Format an intermediate pressure value with two decimals in psi or bar and one decimal in kPa.
+ */
+export function formatPressureValue(psi: number, unit: PressureUnit = 'psi'): string {
+	if (unit === 'bar') return convertPressure(psi, 'bar').toFixed(2) + ' bar';
+	if (unit === 'kpa') return convertPressure(psi, 'kpa').toFixed(1) + ' kPa';
+	return psi.toFixed(2) + ' psi';
+}
+
+/**
+ * Format a fixed pressure limit in the selected display unit with a second unit.
+ */
+export function formatPressureLimit(psi: number, unit: PressureUnit = 'psi'): string {
+	if (unit === 'bar') {
+		return (psi * PSI_TO_BAR).toFixed(1) + ' bar (' + psi + ' psi)';
+	}
+	if (unit === 'kpa') {
+		return Math.round(psi * PSI_TO_KPA) + ' kPa (' + psi + ' psi)';
+	}
+	return psi + ' psi (' + (psi * PSI_TO_BAR).toFixed(1) + ' bar)';
+}
+
+/**
+ * Format a weight in the selected display unit.
+ */
+export function formatWeight(kgValue: string | number, unit: WeightUnit = 'kg'): string {
+	const kg = typeof kgValue === 'number' ? kgValue : parseFloat(kgValue);
+	if (!Number.isFinite(kg)) return '';
+	return kgToWeight(kg, unit).toFixed(1) + ' ' + unit;
 }

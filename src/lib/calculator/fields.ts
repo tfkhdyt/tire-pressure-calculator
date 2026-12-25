@@ -1,3 +1,6 @@
+import { LB_PER_KG } from '#lib/units.js';
+import type { WeightUnit } from '#lib/units.js';
+
 export interface SelectOption {
 	value: string;
 	label: string;
@@ -109,14 +112,47 @@ export function tireWidthLabel(
 	return (sameTireWidth ? 'Tire width' : 'Front tire width') + ' ' + suffix;
 }
 
+export function totalWeightLabel(weightUnit: WeightUnit = 'kg'): string {
+	return 'Total weight (' + weightUnit + ')';
+}
+
+export function totalWeightHint(weightUnit: WeightUnit = 'kg'): string {
+	return weightUnit === 'lb'
+		? 'Body + bicycle + water + bags (1 lb = 0.45 kg)'
+		: 'Body + bicycle + water + bags (1 kg = 2.2 lbs)';
+}
+
+/**
+ * Display range, step, and placeholder for the Total weight field.
+ * Pound limits round inward so every accepted value stays inside the kg range.
+ */
+export function weightDisplayRule(weightUnit: WeightUnit = 'kg'): {
+	min: number;
+	max: number;
+	step: number;
+	placeholder: string;
+} {
+	const rule = NUMBER_RULES.totalWeight;
+	if (weightUnit === 'lb') {
+		const min = Math.ceil(rule.min * LB_PER_KG);
+		const max = Math.floor(rule.max * LB_PER_KG);
+		return { min, max, step: 0.5, placeholder: min + ' to ' + max };
+	}
+	return { min: rule.min, max: rule.max, step: 0.5, placeholder: rule.min + ' to ' + rule.max };
+}
+
 export function requiredFieldsFor(
 	mode: TireWidthMode,
 	unit: TireWidthUnit,
-	sameTireWidth: boolean
+	sameTireWidth: boolean,
+	weightUnit: WeightUnit = 'kg'
 ): FieldLabel[] {
 	const frontKey = mode === 'measured' ? 'measuredWidthFront' : 'tireWidthFront';
 	const rearKey = mode === 'measured' ? 'measuredWidthRear' : 'tireWidthRear';
-	const fields = BASE_REQUIRED_FIELDS.slice(0, 3);
+	const fields: FieldLabel[] = [
+		{ key: 'totalWeight', label: totalWeightLabel(weightUnit) },
+		...BASE_REQUIRED_FIELDS.slice(1, 3)
+	];
 	fields.push({ key: frontKey, label: tireWidthLabel(frontKey, { sameTireWidth, unit }) });
 	if (!sameTireWidth) {
 		fields.push({ key: rearKey, label: tireWidthLabel(rearKey, { sameTireWidth, unit }) });

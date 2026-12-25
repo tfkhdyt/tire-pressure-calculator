@@ -60,6 +60,14 @@ _Avoid_: Preference, riding goal
 The rider, the bicycle, water, and bags together. The calculator splits it between the front and rear wheels.
 _Avoid_: Rider weight, system weight, total mass
 
+**Pressure unit**:
+The unit used to show pressure values: psi, bar, or kilopascals (kPa).
+_Avoid_: Pressure format, pressure scale
+
+**Weight unit**:
+The unit used to show and enter weight values: kilograms (kg) or pounds (lb).
+_Avoid_: Weight format, mass unit
+
 **Wheel load**:
 The share of the total weight carried by one wheel.
 _Avoid_: Weight split, axle load
@@ -75,6 +83,10 @@ _Avoid_: Target pressure, recommended tire pressure, result
 **Range**:
 The band of pressure around the **Recommended pressure** that the estimate allows for one wheel.
 _Avoid_: Tolerance, suggested band
+
+**Calculation details**:
+The step-by-step values behind the **Recommended pressure**, shown in a closed disclosure in the result panel.
+_Avoid_: Breakdown, formula view, math details
 
 **Minimum safe pressure**:
 The lowest pressure the estimate allows for one wheel. It uses the base pressure from the **Wheel load**, **Wheel size**, and **Effective tire width**, with a factor for tubeless or tubed systems. The **Recommended pressure** never falls below it.
@@ -107,6 +119,10 @@ _Avoid_: Menu item, nav item
 **Theme control**:
 The input that sets the **Theme** preference to the **System theme**, the **Light theme**, or the **Dark theme**. On the calculator page it sits in the header on wide screens. On narrow screens it sits in the footer.
 _Avoid_: Theme switcher, appearance picker
+
+**Result card**:
+A PNG image of one calculated setup. It holds the inputs, the **Recommended pressure**, the **Range**, the **Minimum safe pressure**, the **Wheel load**, the **Effective tire width**, and a **Share code** and **Share link**.
+_Avoid_: Share image, printout
 
 **Share code**:
 A compact text that holds one **Saved setup**. A **Share link** can carry it. A **Share code** is a snapshot; it does not change when the **Saved setup** changes.

@@ -194,6 +194,25 @@ describe('calculator logic', () => {
 		]);
 	});
 
+	test('calculation details expose the intermediate values', () => {
+		const r = calculateWith({});
+
+		expect(r.details.frontShare).toBeCloseTo(0.47, 5);
+		expect(r.details.rearShare).toBeCloseTo(0.53, 5);
+		expect(r.details.baseFront).toBeCloseTo(33.64, 2);
+		expect(r.details.baseRear).toBeCloseTo(37.03, 2);
+		expect(r.details.priorityFactor).toBe(1.07);
+		expect(r.details.surfaceFactor).toBe(1);
+		expect(r.details.conditionFactor).toBe(1);
+		expect(r.details.sharedFactor).toBeCloseTo(1.07, 5);
+		expect(r.details.preTubeFront).toBeCloseTo(35.99, 2);
+		expect(r.details.preTubeRear).toBeCloseTo(39.62, 2);
+		expect(r.details.tubeFactor).toBe(0.91);
+		expect(r.details.postTubeFront).toBeCloseTo(32.75, 2);
+		expect(r.details.postTubeRear).toBeCloseTo(36.06, 2);
+		expect(r.details.floorFactor).toBe(0.9);
+	});
+
 	test('display formatting uses psi with a secondary bar label', () => {
 		expect(formatPressure(33)).toBe('33 psi');
 		expect(formatSecondaryPressure(33)).toBe('2.28 bar');
