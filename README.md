@@ -169,13 +169,13 @@ The project is a SvelteKit 3 app with Svelte 5 runes and static prerendering. Th
 - `src/lib/saved-setups.ts`, `src/lib/share-code.ts`, `src/lib/theme.svelte.ts`, `src/lib/tooltip.svelte.ts`, and `src/lib/pwa.ts` hold the browser-side helpers.
 - `src/lib/styles/` holds `base.css` and one stylesheet per page.
 - `src/sw.js` is the service worker source. `@vite-pwa/sveltekit` injects the precache list at build time and writes `build/sw.js`. The worker precaches the build output on install, uses network-first for page loads with a cache fallback when offline, and uses stale-while-revalidate for other same-origin GET requests.
-- `static/` holds the manifest, the favicon, the icons, and the Guided mode photos in `static/guided/`.
+- `static/` holds the manifest, the favicon, the icons, the Guided mode photos in `static/guided/`, and the local font files in `static/fonts/`. The fonts are Inter for text and JetBrains Mono for code, both from Google Fonts (SIL Open Font License 1.1) and served from this site, so the pages stay offline-capable and make no third-party requests.
 
 Run the type check with `pnpm check`. It runs `svelte-check` with TypeScript 7. The CI workflow runs it before the tests and the build.
 
 Run the unit and component tests with `pnpm test`. The tests use Vitest, jsdom, and Testing Library. They cover the calculation rules, the public calculator validation set, the saved setup store, Share codes, theme resolution, the landing page, Guided mode steps and photos, the form flows, and the theme control.
 
-The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the four pages, the manifest, the icons, the Guided mode photos, the service worker, and every local link exist in `build/`.
+The build also has a separate check. Run `pnpm build` and then `pnpm test:build`. The check confirms that the four pages, the manifest, the icons, the Guided mode photos, the local fonts, the service worker, and every local link exist in `build/`.
 
 Edit a file and let the development server reload the page. Check changes against the worked example and the quick reference table on the methodology page. Keep `src/lib/calculator/logic.ts` and the methodology page in step when you change the arithmetic.
 

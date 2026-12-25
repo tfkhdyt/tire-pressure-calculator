@@ -20,7 +20,11 @@ export default defineConfig({
 			{
 				strategies: 'buildSW',
 				buildSW: {
-					swSrc: 'src/sw.js'
+					swSrc: 'src/sw.js',
+					globPatterns: [
+						'client/**/*.{js,css,ico,png,svg,webp,webmanifest,woff2}',
+						'prerendered/**/*.{html,json}'
+					]
 				},
 				injectRegister: false,
 				manifest: false,

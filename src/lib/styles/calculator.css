@@ -654,7 +654,7 @@
 }
 
 .share-code-field {
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 1rem;
 	letter-spacing: 0.04em;
 }

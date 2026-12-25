@@ -76,7 +76,7 @@ tr:last-child td {
 
 code,
 pre {
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 0.95rem;
 }
 

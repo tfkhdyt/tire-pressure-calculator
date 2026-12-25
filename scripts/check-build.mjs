@@ -48,6 +48,8 @@ for (const file of [
 	'sw.js',
 	'manifest.webmanifest',
 	'favicon.svg',
+	'fonts/inter-latin-400-800.woff2',
+	'fonts/jetbrains-mono-latin-400-700.woff2',
 	'icons/apple-touch-icon.png',
 	'icons/icon-192.png',
 	'icons/icon-512.png',
@@ -133,7 +135,14 @@ for (const page of PAGES) {
 }
 
 const sw = read('sw.js');
-for (const entry of ['./', 'calculator', 'methodology', 'privacy']) {
+for (const entry of [
+	'./',
+	'calculator',
+	'methodology',
+	'privacy',
+	'fonts/inter-latin-400-800.woff2',
+	'fonts/jetbrains-mono-latin-400-700.woff2'
+]) {
 	if (!sw.includes(entry)) {
 		fail('sw.js does not precache ' + entry);
 	}
